@@ -105,6 +105,71 @@ class RazorpayPaymentProviderService extends AbstractPaymentProvider {
   }
 
   async authorizePayment(input: any): Promise<any> {
+    const data = input.data || {}
+    const rzpPayId = data.razorpay_payment_id || (data.id && String(data.id).startsWith("pay_") ? data.id : null)
+    const rzpOrderId = data.razorpay_order_id || (data.id && String(data.id).startsWith("order_") ? data.id : null)
+
+    // In production, enforce live verification with Razorpay to prevent unpaid order creation
+    if (this.options_?.key_id && this.options_?.key_secret) {
+      // 1. If payment ID is present, verify directly
+      if (rzpPayId) {
+        try {
+          const payment = await this.razorpay_.payments.fetch(String(rzpPayId))
+          if (payment && (payment.status === "captured" || payment.status === "authorized")) {
+            return {
+              status: "authorized",
+              data: {
+                ...data,
+                razorpay_payment_id: payment.id,
+                status: payment.status,
+              },
+            }
+          }
+        } catch (err: any) {
+          console.warn(`[RazorpayProvider] Payment verification error for ${rzpPayId}:`, err.message)
+        }
+      }
+
+      // 2. If order ID is present, verify if order has any captured payment
+      if (rzpOrderId) {
+        try {
+          const payments = await this.razorpay_.orders.fetchPayments(String(rzpOrderId))
+          const capturedPay = payments?.items?.find((p: any) => p.status === "captured" || p.status === "authorized")
+          if (capturedPay) {
+            return {
+              status: "authorized",
+              data: {
+                ...data,
+                razorpay_payment_id: capturedPay.id,
+                status: capturedPay.status,
+              },
+            }
+          }
+        } catch (err: any) {
+          console.warn(`[RazorpayProvider] Order payments verification error for ${rzpOrderId}:`, err.message)
+        }
+      }
+
+      // 3. If explicit status is already captured, permit
+      if (data.status === "captured") {
+        return {
+          status: "authorized",
+          data,
+        }
+      }
+
+      // 4. Refuse authorization for unverified/unpaid session to prevent phantom unpaid orders
+      console.warn(`[RazorpayProvider] Refusing authorization for unpaid session:`, {
+        rzpOrderId,
+        rzpPayId,
+        sessionStatus: data.status,
+      })
+      return {
+        status: "pending",
+        data,
+      }
+    }
+
     return {
       status: "authorized",
       data: input.data,

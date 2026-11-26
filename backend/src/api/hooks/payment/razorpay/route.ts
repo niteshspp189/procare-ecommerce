@@ -64,9 +64,51 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
     }
 
     // 3. Find matching payment session in Medusa DB
-    const matchingSession = await pgConnection("payment_session")
+    let matchingSession = await pgConnection("payment_session")
       .whereRaw(`data->>'id' = ? OR data->>'razorpay_order_id' = ? OR data->>'razorpay_payment_id' = ?`, [rzpOrderId, rzpOrderId, rzpPaymentId])
       .first()
+
+    // Multi-Layer Fallback: If session was replaced or overwritten during checkout
+    if (!matchingSession && (orderEntity?.receipt || paymentEntity?.email)) {
+      if (orderEntity?.receipt) {
+        if (orderEntity.receipt.startsWith("pay_col_")) {
+          matchingSession = await pgConnection("payment_session")
+            .where("payment_collection_id", orderEntity.receipt)
+            .first()
+        } else if (orderEntity.receipt.startsWith("cart_")) {
+          const cpc = await pgConnection("cart_payment_collection")
+            .where("cart_id", orderEntity.receipt)
+            .first()
+          if (cpc) {
+            matchingSession = await pgConnection("payment_session")
+              .where("payment_collection_id", cpc.payment_collection_id)
+              .first()
+          }
+        }
+      }
+
+      if (!matchingSession && paymentEntity?.email) {
+        const fourHoursAgo = new Date(Date.now() - 4 * 60 * 60 * 1000)
+        const recentOrder = await pgConnection("order")
+          .whereRaw("LOWER(email) = ?", [paymentEntity.email.toLowerCase()])
+          .where("created_at", ">=", fourHoursAgo)
+          .where("status", "!=", "canceled")
+          .orderBy("created_at", "desc")
+          .first()
+
+        if (recentOrder) {
+          const opc = await pgConnection("order_payment_collection")
+            .where("order_id", recentOrder.id)
+            .first()
+          if (opc) {
+            matchingSession = await pgConnection("payment_session")
+              .where("payment_collection_id", opc.payment_collection_id)
+              .first()
+            console.log(`[RazorpayWebhook] 🔄 Fallback matched Order #${recentOrder.display_id} for email ${paymentEntity.email}`)
+          }
+        }
+      }
+    }
 
     if (matchingSession) {
       const pcId = matchingSession.payment_collection_id
@@ -134,26 +176,28 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
           .first()
 
         if (orderRecord && orderRecord.order_id) {
-          const isPartial = Boolean(matchingSession.data?.is_partial || matchingSession.data?.payment_mode === "partial_cod")
-          if (isPartial) {
-            const existingOrder = await pgConnection("order").where("id", orderRecord.order_id).first()
-            if (existingOrder) {
-              const currentMeta = typeof existingOrder.metadata === "string" ? JSON.parse(existingOrder.metadata) : (existingOrder.metadata || {})
-              const advancePaid = Number(matchingSession.data?.advance_paid) || (capturedAmount / 100)
-              const codBalance = Number(matchingSession.data?.cod_balance) || 0
-              const newMeta = {
-                ...currentMeta,
-                payment_mode: "partial_cod",
-                is_partial: true,
-                advance_paid: advancePaid,
-                cod_balance: codBalance,
-                partial_percentage: matchingSession.data?.partial_percentage || 15,
-                razorpay_payment_id: rzpPaymentId,
-              }
-              await pgConnection("order").where("id", orderRecord.order_id).update({
-                metadata: JSON.stringify(newMeta),
-              })
+          const existingOrder = await pgConnection("order").where("id", orderRecord.order_id).first()
+          const paymentNotes = paymentEntity?.notes || orderEntity?.notes || {}
+          const isExplicitPrepaid = paymentNotes.is_partial === "false" || paymentNotes.payment_mode === "prepaid"
+          const isPartial = !isExplicitPrepaid && Boolean(matchingSession.data?.is_partial || matchingSession.data?.payment_mode === "partial_cod")
+
+          if (existingOrder) {
+            const currentMeta = typeof existingOrder.metadata === "string" ? JSON.parse(existingOrder.metadata) : (existingOrder.metadata || {})
+            const advancePaid = Number(matchingSession.data?.advance_paid) || (capturedAmount / 100)
+            const codBalance = isPartial ? (Number(matchingSession.data?.cod_balance) || 0) : 0
+            const newMeta = {
+              ...currentMeta,
+              payment_mode: isPartial ? "partial_cod" : "prepaid",
+              is_partial: isPartial,
+              advance_paid: isPartial ? advancePaid : capturedAmount,
+              cod_balance: codBalance,
+              partial_percentage: isPartial ? (matchingSession.data?.partial_percentage || 15) : 0,
+              razorpay_payment_id: rzpPaymentId,
+              razorpay_order_id: rzpOrderId,
             }
+            await pgConnection("order").where("id", orderRecord.order_id).update({
+              metadata: JSON.stringify(newMeta),
+            })
           }
 
           const { syncOrderToShiprocket } = require("../../../../lib/shiprocket-sync")

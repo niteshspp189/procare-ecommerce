@@ -130,6 +130,12 @@ const Payment = ({
     setError(null)
     setSelectedPaymentMethod(method)
     
+    // Guard: Prevent redundant session initiation if active session already matches provider and mode
+    const isCurrentPartial = Boolean(activeSession?.data?.is_partial || activeSession?.data?.payment_mode === "partial_cod")
+    if (activeSession?.provider_id === method && isCurrentPartial === partial && activeSession?.data?.id) {
+      return
+    }
+
     // Initiate session with partial or full payment data
     await initiatePaymentSession(cart, {
       provider_id: method,
@@ -149,6 +155,7 @@ const Payment = ({
   }
 
   const handleTogglePartialPayment = async (partial: boolean) => {
+    if (isPartialPayment === partial) return
     setIsPartialPayment(partial)
     const method = selectedPaymentMethod || filteredPaymentMethods[0]?.id || "pp_razorpay_razorpay"
     await setPaymentMethod(method, partial)

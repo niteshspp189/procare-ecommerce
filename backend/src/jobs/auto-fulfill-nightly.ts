@@ -230,6 +230,45 @@ export default async function nightlyAutoFulfillJob(container: MedusaContainer) 
       ).catch(() => {})
     }
 
+    // Step 1.5: Aging Unfulfilled Orders Audit (> 7 days)
+    // Ensures that no production order (>= #74) is ever permanently forgotten after the 7-day fulfillment window
+    try {
+      const agingUnfulfilledOrders = await pgConnection.raw(`
+        SELECT o.id, o.display_id, o.email, o.created_at, pc.status as payment_status
+        FROM "order" o
+        LEFT JOIN order_payment_collection opc ON opc.order_id = o.id
+        LEFT JOIN payment_collection pc ON pc.id = opc.payment_collection_id
+        WHERE o.created_at < ?
+          AND o.display_id >= 74
+          AND o.status != 'canceled'
+          AND o.status != 'archived'
+          AND NOT EXISTS (
+            SELECT 1 FROM order_fulfillment of
+            JOIN fulfillment f ON of.fulfillment_id = f.id
+            WHERE of.order_id = o.id AND f.canceled_at IS NULL
+          )
+        ORDER BY o.display_id DESC;
+      `, [sevenDaysAgo]).then((r: any) => r.rows || []).catch(() => [])
+
+      if (agingUnfulfilledOrders.length > 0) {
+        console.warn(`[NightlyAutoFulfillJob] ⚠️ Found ${agingUnfulfilledOrders.length} aging unfulfilled order(s) (>7 days old).`)
+        const agingListHtml = agingUnfulfilledOrders.map((o: any) => 
+          `<li>Order <strong>#${o.display_id}</strong> (${o.email}) - Placed on ${new Date(o.created_at).toLocaleDateString("en-IN", { timeZone: "Asia/Kolkata" })} (Payment: <code>${o.payment_status}</code>)</li>`
+        ).join("")
+
+        await sendAlertEmail(
+          `⚠️ Action Required: ${agingUnfulfilledOrders.length} Aging Order(s) Remain Unfulfilled (>7 Days)`,
+          `
+            <p>The nightly fulfillment audit detected <strong>${agingUnfulfilledOrders.length}</strong> active order(s) older than 7 days that have not yet been fulfilled:</p>
+            <ul>${agingListHtml}</ul>
+            <p>Please review these orders in the <a href="https://propremiumcare.com/store-backend/all-orders">Medusa Admin Panel</a> to fulfill or resolve them.</p>
+          `
+        ).catch(() => {})
+      }
+    } catch (agingErr: any) {
+      console.warn("[NightlyAutoFulfillJob] Aging unfulfilled audit warning:", agingErr.message)
+    }
+
     // Step 2: Synchronize tracking, AWBs, Shipped & Delivered statuses from Shiprocket
     console.log("[NightlyAutoFulfillJob] Step 2: Synchronizing live tracking & shipping statuses from Shiprocket...")
     const statusSyncRes = await syncAllShiprocketStatuses(container, 30)

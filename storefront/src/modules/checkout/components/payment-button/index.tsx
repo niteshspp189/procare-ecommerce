@@ -138,6 +138,7 @@ const RazorpayPaymentButton = ({
             cod_balance: balanceCodAmount,
             partial_percentage: session?.data?.partial_percentage || 15,
             payment_mode: isPartial ? "partial_cod" : "prepaid",
+            status: "captured",
           },
         })
         onPaymentCompleted()
