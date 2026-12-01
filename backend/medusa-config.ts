@@ -1,6 +1,14 @@
 import { loadEnv, defineConfig } from '@medusajs/framework/utils'
 
+// Preserve OS/Docker-injected environment variables (e.g. passwords containing '$')
+// because loadEnv() uses dotenv-expand which corrupts literal '$' sequences in .env files.
+const preExistingEnv: Record<string, string | undefined> = { ...process.env }
 loadEnv(process.env.NODE_ENV || 'development', process.cwd())
+for (const [key, val] of Object.entries(preExistingEnv)) {
+  if (val !== undefined) {
+    process.env[key] = val
+  }
+}
 
 export default defineConfig({
   projectConfig: {
