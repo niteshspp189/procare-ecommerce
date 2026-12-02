@@ -1,12 +1,11 @@
 import { Metadata } from "next"
-import { notFound } from "next/navigation"
 import { Suspense } from "react"
 import { listProducts } from "@lib/data/products"
-import { getRegion, listRegions } from "@lib/data/regions"
+import { getSeoForProduct } from "@lib/util/seo"
+import { getImagesForVariant, loadProductPageData } from "@lib/util/product-page"
 import ProductTemplate from "@modules/products/templates"
 import RelatedProducts from "@modules/products/components/related-products"
 import SkeletonRelatedProducts from "@modules/skeletons/templates/skeleton-related-products"
-import { HttpTypes } from "@medusajs/types"
 import MetaViewContentTracker from "@modules/products/components/meta-view-content-tracker"
 
 export const dynamic = "force-dynamic"
@@ -36,50 +35,10 @@ export async function generateStaticParams() {
   }
 }
 
-function getImagesForVariant(
-  product: HttpTypes.StoreProduct,
-  selectedVariantId?: string
-) {
-  const productImages = product.images?.length
-    ? product.images
-    : product.thumbnail
-      ? ([
-        { id: "thumbnail", url: product.thumbnail },
-      ] as HttpTypes.StoreProductImage[])
-      : []
-
-  if (!selectedVariantId || !product.variants) {
-    return productImages
-  }
-
-  const variant = product.variants!.find((v) => v.id === selectedVariantId)
-  if (!variant || !variant.images?.length) {
-    return productImages
-  }
-
-  const imageIdsMap = new Map(variant.images.map((i) => [i.id, true]))
-  return productImages.filter((i) => imageIdsMap.has(i.id))
-}
-
-import { getSeoForProduct } from "@lib/util/seo"
-
 export async function generateMetadata(props: Props): Promise<Metadata> {
   const params = await props.params
   const { handle } = params
-  const region = await getRegion("in") // Default to India
-
-  if (!region) {
-    notFound()
-  }
-
-  const product = await listProducts({
-    regionId: region.id,
-    queryParams: { handle },
-  }).then(({ response }) => response.products[0])
-
-  if (!product) {
-    notFound()
-  }
+  const { product } = await loadProductPageData(handle)
 
   const customSeo = getSeoForProduct(handle)
   const title = customSeo?.title || `${product.title} | ProCare`
@@ -108,24 +67,10 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
 
 export default async function ProductPage(props: Props) {
   const params = await props.params
-  const region = await getRegion("in") // Default to India
   const searchParams = await props.searchParams
-
   const selectedVariantId = searchParams.v_id
 
-  if (!region) {
-    notFound()
-  }
-
-  const pricedProduct = await listProducts({
-    regionId: region.id,
-    queryParams: { handle: params.handle },
-  }).then(({ response }) => response.products[0])
-
-  if (!pricedProduct) {
-    notFound()
-  }
-
+  const { region, product: pricedProduct } = await loadProductPageData(params.handle)
   const images = getImagesForVariant(pricedProduct, selectedVariantId)
 
   return (
