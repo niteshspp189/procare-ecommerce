@@ -246,32 +246,8 @@ export async function deleteLineItem(lineId: string) {
 }
 
 export async function checkAndAutoApplyFestive5(cartId: string) {
-  // Festival season has ended. Clean up FESTIVE5 if any cart still holds it.
-  if (!cartId) return
-  try {
-    const headers = {
-      ...(await getAuthHeaders()),
-    }
-    const { cart } = await sdk.client.fetch<{ cart: HttpTypes.StoreCart }>(
-      `/store/carts/${cartId}`,
-      {
-        query: { fields: "*items,+items.total,*promotions" },
-        headers,
-        cache: "no-store",
-      }
-    )
-    if (!cart) return
-
-    const hasFestive5 = cart.promotions?.some((p) => p.code?.toUpperCase() === "FESTIVE5")
-    if (hasFestive5) {
-      const remainingCodes = (cart.promotions || [])
-        .map((p) => p.code)
-        .filter((c) => c && c.toUpperCase() !== "FESTIVE5") as string[]
-      await sdk.store.cart.update(cartId, { promo_codes: remainingCodes }, {}, headers).catch(() => {})
-    }
-  } catch (err) {
-    // silently catch
-  }
+  // No-op: allow customers to manually apply FESTIVE5 without stripping it on cart updates
+  void cartId
 }
 
 export async function setShippingMethod({
