@@ -183,6 +183,7 @@ const DynamicHeroBanner: React.FC<DynamicHeroBannerProps> = ({ banners = [] }) =
                 className="w-full h-full object-cover object-top block transition-transform duration-[5s] group-hover:scale-105"
                 loading="eager"
                 fetchPriority="high"
+                decoding="sync"
                 draggable={false}
               />
             </picture>

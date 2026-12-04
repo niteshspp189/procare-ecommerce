@@ -23,8 +23,9 @@ export default function RootLayout(props: { children: React.ReactNode }) {
           content="1VTBIFynT_31XCptW93gXoeqnVKHT_211xn4U6w-B1s"
         />
         {/* Google Tag Manager */}
-        <script
+        <Script
           id="gtm-script"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
 new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
@@ -36,8 +37,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
         {/* End Google Tag Manager */}
 
         {/* Meta Pixel Code */}
-        <script
+        <Script
           id="meta-pixel-script"
+          strategy="afterInteractive"
           dangerouslySetInnerHTML={{
             __html: `!function(f,b,e,v,n,t,s){if(f.fbq)return;n=f.fbq=function(){n.callMethod?
 n.callMethod.apply(n,arguments):n.queue.push(arguments)};if(!f._fbq)f._fbq=n;

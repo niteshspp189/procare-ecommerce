@@ -10,6 +10,7 @@ import ProductCard from "@modules/common/components/product-card"
 import Button from "@modules/common/components/button"
 import Section from "@modules/layout/components/section"
 import DynamicHeroBanner from "@modules/home/components/dynamic-hero-banner"
+import YouTubeFacade from "@modules/home/components/youtube-facade"
 
 import FeaturedProducts from "@modules/home/components/featured-products"
 
@@ -89,15 +90,18 @@ export default async function StagingHome(props: {
     .filter(Boolean) as any[]
 
   const initialProducts: Record<string, any[]> = {}
-  for (const category of bestSellerCategories) {
-    const { response } = await listProducts({
-      regionId: region.id,
-      queryParams: {
-        category_id: [category.id],
-        limit: 12
-      }
-    })
-    const prods = [...(response.products || [])]
+  const categoryProductsResults = await Promise.all(
+    bestSellerCategories.map((category) =>
+      listProducts({
+        regionId: region.id,
+        queryParams: {
+          category_id: [category.id],
+          limit: 12,
+        },
+      }).then(({ response }) => ({ category, prods: [...(response.products || [])] }))
+    )
+  )
+  for (const { category, prods } of categoryProductsResults) {
     if (category.handle === 'shoe-care') {
       const idx = prods.findIndex(p => p.handle === 'pro-gold-color-shoe-cream-with-applicator')
       if (idx > 0) {
@@ -140,6 +144,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('shoe-care', imgBase + 'cat-shoecare-new.webp')} 
                   alt="Shoe Care" 
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 />
               </LocalizedClientLink>
@@ -156,6 +162,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('insoles', imgBase + 'cat-insoles-new.webp')} 
                   alt="Insoles" 
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 />
               </LocalizedClientLink>
@@ -172,6 +180,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('foot-care', imgBase + 'cat-footcare-new.webp')} 
                   alt="Hand & Foot Care" 
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 />
               </LocalizedClientLink>
@@ -186,8 +196,10 @@ export default async function StagingHome(props: {
             <div className="flex flex-col group">
               <LocalizedClientLink href="/categories/accessories" className="block overflow-hidden rounded-[6px] bg-gray-100 aspect-[9/10] shadow-md group-hover:shadow-xl transition-all duration-500">
                 <img 
-                  src={getCatCardImg('accessories', imgBase + 'cat-accessories-new.png')} 
+                  src={getCatCardImg('accessories', imgBase + 'cat-accessories-new.webp')} 
                   alt="Accessories" 
+                  loading="lazy"
+                  decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
                 />
               </LocalizedClientLink>
@@ -244,12 +256,9 @@ export default async function StagingHome(props: {
               )}
             </div>
             <div className="flex-1 w-full lg:w-1/2 bg-black rounded-[32px] h-[520px] overflow-hidden group shadow-2xl relative flex items-center justify-center">
-              <iframe
-                src="https://www.youtube-nocookie.com/embed/vGIpohuaV5k?autoplay=1&mute=1&loop=1&playlist=vGIpohuaV5k&playsinline=1&controls=0&modestbranding=1&rel=0&showinfo=0&iv_load_policy=3"
+              <YouTubeFacade
+                videoId="vGIpohuaV5k"
                 title="Meet the PRO Shoe Care Range | Care Is The New Flex"
-                className="w-full h-full rounded-[32px] border-0 pointer-events-none scale-105"
-                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                allowFullScreen
               />
             </div>
           </div>
@@ -269,6 +278,8 @@ export default async function StagingHome(props: {
                   <img 
                     src={`/images/landing-page-images/review-${num}.png`} 
                     alt={`Customer Review ${num}`} 
+                    loading="lazy"
+                    decoding="async"
                     className="w-full h-auto rounded-[16px] shadow-lg border border-gray-100 object-contain"
                   />
                 </div>
