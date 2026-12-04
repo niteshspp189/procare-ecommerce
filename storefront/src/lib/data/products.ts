@@ -45,14 +45,6 @@ export const listProducts = async ({
   const _pageParam = Math.max(pageParam, 1)
   const offset = _pageParam === 1 ? 0 : (_pageParam - 1) * limit
 
-  const headers = {
-    ...(await getAuthHeaders()),
-  }
-
-  const next = {
-    ...(await getCacheOptions("products")),
-  }
-
   return sdk.client
     .fetch<{ products: HttpTypes.StoreProduct[]; count: number }>(
       `/store/products`,
@@ -66,9 +58,10 @@ export const listProducts = async ({
             "*variants.calculated_price,+variants.inventory_quantity,*variants.images,*images,*options,*type,+metadata,+tags,*categories",
           ...queryParams,
         },
-        headers,
-        next,
-        cache: "no-store",
+        next: {
+          revalidate: 60,
+          tags: ["products"],
+        },
       }
     )
     .then(({ products, count }) => {

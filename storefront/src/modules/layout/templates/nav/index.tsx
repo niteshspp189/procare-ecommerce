@@ -1,26 +1,20 @@
-import { Suspense } from "react"
-
 import { listRegions } from "@lib/data/regions"
 import { listLocales } from "@lib/data/locales"
-import { getLocale } from "@lib/data/locale-actions"
-import { retrieveCustomer } from "@lib/data/customer"
 import { StoreRegion } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-import ShoppingBag from "@modules/common/icons/shopping-bag"
 import CartButton from "@modules/layout/components/cart-button"
 import SideMenu from "@modules/layout/components/side-menu"
 import SearchModal from "@modules/layout/components/search-modal"
+import AccountLink from "@modules/layout/components/account-link"
 
 import { getShippingThreshold } from "@lib/data/fulfillment"
 import { getAnnouncements } from "@lib/data/announcements"
 import AnnouncementMarquee from "@modules/layout/components/announcement-marquee"
 
 export default async function Nav() {
-  const [regions, locales, currentLocale, customer, thresholdData, announcements] = await Promise.all([
+  const [regions, locales, thresholdData, announcements] = await Promise.all([
     listRegions().then((regions: StoreRegion[]) => regions),
     listLocales(),
-    getLocale(),
-    retrieveCustomer().catch(() => null),
     getShippingThreshold(),
     getAnnouncements(),
   ])
@@ -48,9 +42,7 @@ export default async function Nav() {
           <LocalizedClientLink href="/our-story" className="hover:text-white transition-colors shrink-0">Our Story</LocalizedClientLink>
           <LocalizedClientLink href="/blog" className="hover:text-white transition-colors shrink-0">Blog</LocalizedClientLink>
           <LocalizedClientLink href="/contact" className="hover:text-white transition-colors shrink-0">Contact Us</LocalizedClientLink>
-          <LocalizedClientLink href="/account" className="hover:text-white transition-colors shrink-0">
-            {customer ? "Account" : "Log In"}
-          </LocalizedClientLink>
+          <AccountLink />
         </div>
       </div>
 
@@ -97,33 +89,12 @@ export default async function Nav() {
           </LocalizedClientLink>
 
           <div className="flex items-center">
-            <Suspense
-              fallback={
-                <LocalizedClientLink
-                  className="group flex items-center"
-                  href="/cart"
-                  aria-label="Cart (0)"
-                >
-                  <span className="relative flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-full transition-colors duration-200 group-hover:bg-gray-100">
-                    <ShoppingBag
-                      size={24}
-                      className="transition-transform duration-200 group-hover:scale-105"
-                    />
-                    <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-[#00b5a4] px-1 text-[10px] font-bold leading-none text-white">
-                      0
-                    </span>
-                  </span>
-                  <span className="sr-only">Cart (0)</span>
-                </LocalizedClientLink>
-              }
-            >
-              <CartButton />
-            </Suspense>
+            <CartButton />
           </div>
 
           {/* Mobile Hamburger Side Menu */}
           <div className="flex lg:hidden items-center ml-0.5 sm:ml-1">
-            <SideMenu regions={regions} locales={locales} currentLocale={currentLocale} customer={customer} />
+            <SideMenu regions={regions} locales={locales} currentLocale={null} customer={null} />
           </div>
         </div>
       </nav>

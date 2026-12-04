@@ -3,10 +3,6 @@ import { HttpTypes } from "@medusajs/types"
 import { getCacheOptions } from "./cookies"
 
 export const listCategories = async (query?: Record<string, any>) => {
-  const next = {
-    ...(await getCacheOptions("categories")),
-  }
-
   const limit = query?.limit || 100
 
   return sdk.client
@@ -19,8 +15,10 @@ export const listCategories = async (query?: Record<string, any>) => {
           limit,
           ...query,
         },
-        next,
-        cache: "no-store",
+        next: {
+          revalidate: 300,
+          tags: ["categories"],
+        },
       }
     )
     .then(({ product_categories }) => product_categories)
