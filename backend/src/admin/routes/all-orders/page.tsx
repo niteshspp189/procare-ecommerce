@@ -20,6 +20,7 @@ export default function AllOrdersPage() {
     canceled: 0,
     totalRevenue: 0,
     partialCodCount: 0,
+    partialCodPendingCount: 0,
     partialCodPendingCollection: 0,
     partialCodCollectedAmount: 0,
   })
@@ -455,6 +456,7 @@ export default function AllOrdersPage() {
             { id: "needs_shipping", label: "Needs Shipping", count: stats.needsShipping },
             { id: "completed", label: "Completed", count: stats.completed },
             { id: "partial_cod", label: "Partial COD", count: stats.partialCodCount },
+            { id: "partial_cod_pending", label: "Partial COD Pending", count: stats.partialCodPendingCount },
             { id: "refunded", label: "Refund / Returned", count: stats.refundedOrReturned },
             { id: "payment_captured", label: "Payment Captured" },
             { id: "payment_pending", label: "Payment Pending" },

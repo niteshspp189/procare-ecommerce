@@ -205,6 +205,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     let canceledCount = 0
     let totalRevenue = 0
     let partialCodCount = 0
+    let partialCodPendingCount = 0
     let partialCodPendingCollection = 0
     let partialCodCollectedAmount = 0
 
@@ -220,6 +221,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         if (o.partialCodCollected) {
           partialCodCollectedAmount += o.partialCodBalance || 0
         } else {
+          partialCodPendingCount++
           partialCodPendingCollection += o.partialCodBalance || 0
         }
       }
@@ -256,6 +258,8 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         filtered = filtered.filter((o: any) => o.paymentState === "pending")
       } else if (status === "partial_cod") {
         filtered = filtered.filter((o: any) => o.isPartialCod)
+      } else if (status === "partial_cod_pending") {
+        filtered = filtered.filter((o: any) => o.isPartialCod && !o.partialCodCollected)
       }
     }
 
@@ -286,6 +290,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
         canceled: canceledCount,
         totalRevenue,
         partialCodCount,
+        partialCodPendingCount,
         partialCodPendingCollection,
         partialCodCollectedAmount,
       }
