@@ -3,9 +3,10 @@
 import { getProductPrice } from "@lib/util/get-product-price"
 import { HttpTypes } from "@medusajs/types"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import dynamic from "next/dynamic"
 import Thumbnail from "@modules/products/components/thumbnail"
 import PreviewPrice from "@modules/products/components/product-preview/price"
-import QuickBuy from "@modules/products/components/product-preview/quick-buy"
+const QuickBuy = dynamic(() => import("@modules/products/components/product-preview/quick-buy"), { ssr: false })
 import { addToCart } from "@lib/data/cart"
 import { trackMetaEvent } from "@lib/util/meta-pixel"
 import { useParams } from "next/navigation"
@@ -202,13 +203,15 @@ export default function ProductCard({
         </button>
       </div>
 
-      <QuickBuy
-        product={product}
-        region={region}
-        externalOpen={triggerQuickBuy}
-        onExternalOpenHandled={() => setTriggerQuickBuy(false)}
-        hideButton={true}
-      />
+      {triggerQuickBuy && (
+        <QuickBuy
+          product={product}
+          region={region}
+          externalOpen={triggerQuickBuy}
+          onExternalOpenHandled={() => setTriggerQuickBuy(false)}
+          hideButton={true}
+        />
+      )}
     </div>
   )
 }

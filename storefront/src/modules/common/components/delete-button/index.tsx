@@ -2,7 +2,7 @@
 
 import { deleteLineItem } from "@lib/data/cart"
 import { Spinner, Trash } from "@medusajs/icons"
-import { clx } from "@medusajs/ui"
+import clsx from "clsx"
 import { useRouter } from "next/navigation"
 import { useState, useTransition } from "react"
 
@@ -31,7 +31,7 @@ const DeleteButton = ({
 
   return (
     <div
-      className={clx(
+      className={clsx(
         "flex items-center justify-between text-small-regular",
         className
       )}

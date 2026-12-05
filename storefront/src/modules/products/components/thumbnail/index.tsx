@@ -1,4 +1,4 @@
-import { Container, clx } from "@medusajs/ui"
+import clsx from "clsx"
 import Image from "next/image"
 import React from "react"
 
@@ -26,9 +26,9 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
   const initialImage = thumbnail || uploadedImage || images?.[0]?.url
 
   return (
-    <Container
-      className={clx(
-        "relative w-full h-full overflow-hidden transition-shadow ease-in-out duration-150",
+    <div
+      className={clsx(
+        "relative w-full h-full overflow-hidden rounded-large bg-ui-bg-subtle shadow-elevation-card-rest transition-shadow ease-in-out duration-150",
         className,
         {
           "w-[180px]": size === "small",
@@ -40,7 +40,7 @@ const Thumbnail: React.FC<ThumbnailProps> = ({
       data-testid={dataTestid}
     >
       <ImageOrPlaceholder image={initialImage} size={size} className={className} />
-    </Container>
+    </div>
   )
 }
 

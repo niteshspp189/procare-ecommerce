@@ -115,8 +115,37 @@ export default async function StagingHome(props: {
         prods.unshift(item)
       }
     }
-    initialProducts[category.id] = prods.slice(0, 4)
+    initialProducts[category.id] = prods.slice(0, 4).map((p: any) => ({
+      id: p.id,
+      title: p.title,
+      handle: p.handle,
+      thumbnail: p.thumbnail,
+      images: p.images?.slice(0, 2),
+      metadata: p.metadata,
+      options: p.options,
+      categories: p.categories?.slice(0, 1).map((c: any) => ({ id: c.id, name: c.name, handle: c.handle })),
+      variants: p.variants?.map((v: any) => ({
+        id: v.id,
+        title: v.title,
+        manage_inventory: v.manage_inventory,
+        allow_backorder: v.allow_backorder,
+        inventory_quantity: v.inventory_quantity,
+        calculated_price: v.calculated_price,
+        options: v.options,
+      })),
+    }))
   }
+
+  const lightCategories = bestSellerCategories.map((c: any) => ({
+    id: c.id,
+    name: c.name,
+    handle: c.handle,
+  })) as any[]
+  const lightRegion = {
+    id: region.id,
+    currency_code: region.currency_code,
+    countries: region.countries?.slice(0, 1).map((co: any) => ({ iso_2: co.iso_2 })),
+  } as any
 
   const imgBase = '/images/landing-page-images/'
   const firstCategoryProducts = bestSellerCategories.length > 0 ? initialProducts[bestSellerCategories[0].id] || [] : []
@@ -219,8 +248,8 @@ export default async function StagingHome(props: {
           innerClassName="!py-4"
         >
           <BestSellersTabs
-            categories={bestSellerCategories}
-            region={region}
+            categories={lightCategories}
+            region={lightRegion}
             initialProducts={initialProducts}
             isStaging={true}
           />
@@ -245,7 +274,7 @@ export default async function StagingHome(props: {
                 <CarouselWrapper buttonPosition="top-right">
                   {firstCategoryProducts.map(product => (
                     <div key={product.id} className="w-full sm:w-[440px] snap-start shrink-0 p-2">
-                      <ProductCard product={product} region={region} />
+                      <ProductCard product={product} region={lightRegion} />
                     </div>
                   ))}
                 </CarouselWrapper>
