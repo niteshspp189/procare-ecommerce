@@ -39,7 +39,7 @@ const Modal = ({
 
         <div className="fixed inset-0 overflow-y-hidden">
           <div
-            className={clx(
+            className={clsx(
               "flex min-h-full h-full justify-center p-4 text-center",
               {
                 "items-center": !search,
