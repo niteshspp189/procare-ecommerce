@@ -52,6 +52,7 @@ export default function ProductCard({
   const params = useParams()
   const countryCode = (params?.countryCode as string) || region.countries?.[0]?.iso_2 || "in"
   const [isAdding, setIsAdding] = useState(false)
+  const [quickBuyMounted, setQuickBuyMounted] = useState(false)
   const [triggerQuickBuy, setTriggerQuickBuy] = useState(false)
   const { openDrawer } = useCartDrawer()
 
@@ -78,6 +79,7 @@ export default function ProductCard({
 
     const variantId = product.variants?.[0]?.id
     if (!variantId || isMultiVariant) {
+      setQuickBuyMounted(true)
       setTriggerQuickBuy(true)
       return
     }
@@ -203,7 +205,7 @@ export default function ProductCard({
         </button>
       </div>
 
-      {triggerQuickBuy && (
+      {quickBuyMounted && (
         <QuickBuy
           product={product}
           region={region}
