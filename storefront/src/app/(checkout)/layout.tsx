@@ -31,7 +31,10 @@ export default function CheckoutLayout({
             className="flex items-center"
             data-testid="store-link"
           >
-            <img src="/images/logos/logo.png" alt="ProCare" style={{ height: 36 }} />
+            <picture>
+              <source srcSet="/images/logos/logo.webp" type="image/webp" />
+              <img src="/images/logos/logo.png" alt="ProCare" width={123} height={49} style={{ height: 36, width: "auto" }} />
+            </picture>
           </LocalizedClientLink>
           <div className="flex-1 basis-0" />
         </nav>

@@ -1,7 +1,15 @@
 import { getBaseURL } from "@lib/util/env"
 import { Metadata } from "next"
+import { Inter } from "next/font/google"
 import Script from "next/script"
 import "styles/globals.css"
+
+const inter = Inter({
+  subsets: ["latin"],
+  weight: ["300", "400", "500", "600", "700", "800", "900"],
+  display: "swap",
+  variable: "--font-inter",
+})
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
@@ -16,7 +24,7 @@ import MetaPixelPageViewTracker from "@modules/common/components/meta-pixel-page
 
 export default function RootLayout(props: { children: React.ReactNode }) {
   return (
-    <html lang="en" data-mode="light">
+    <html lang="en" data-mode="light" className={inter.variable}>
       <head>
         <meta
           name="google-site-verification"

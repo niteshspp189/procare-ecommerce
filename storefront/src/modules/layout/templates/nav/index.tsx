@@ -22,7 +22,7 @@ export default async function Nav() {
   const threshold = thresholdData?.threshold ?? 499
 
   return (
-    <div className="sticky top-0 inset-x-0 z-50 animate-fade-in">
+    <div className="sticky top-0 inset-x-0 z-50">
       {/* Black Top bar for premium feel */}
       <div className="flex justify-between items-center px-2 sm:px-4 md:px-6 py-2 bg-[#141414] text-white uppercase tracking-normal sm:tracking-wider border-b border-gray-800 w-full max-w-full relative gap-2 sm:gap-4" style={{overflowX: 'clip', overflowY: 'visible'}}>
         
@@ -50,7 +50,16 @@ export default async function Nav() {
         {/* Brand Logo */}
         <div className="flex items-center shrink-0">
           <LocalizedClientLink href="/" className="flex items-center group">
-            <img src="/images/logos/logo.png" alt="PRO" className="h-[28px] sm:h-[32px] md:h-[36px] w-auto block dark:invert group-hover:scale-105 transition-transform" />
+            <picture>
+              <source srcSet="/images/logos/logo.webp" type="image/webp" />
+              <img
+                src="/images/logos/logo.png"
+                alt="PRO"
+                width={123}
+                height={49}
+                className="h-[28px] sm:h-[32px] md:h-[36px] w-auto block dark:invert group-hover:scale-105 transition-transform"
+              />
+            </picture>
           </LocalizedClientLink>
         </div>
 

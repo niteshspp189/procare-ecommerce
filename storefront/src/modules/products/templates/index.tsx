@@ -15,6 +15,7 @@ import { useSearchParams, useRouter } from "next/navigation"
 import Button from "@modules/common/components/button"
 import { isGenuineOption } from "@lib/util/product"
 import { trackMetaEvent } from "@lib/util/meta-pixel"
+import { fetchShippingThresholdClient } from "@lib/util/shipping-threshold"
 import MetaViewContentTracker from "@modules/products/components/meta-view-content-tracker"
 import { clx } from "@medusajs/ui"
 import StarRating from "@modules/common/components/star-rating"
@@ -206,19 +207,9 @@ const StagingProductTemplate: React.FC<ProductTemplateProps> = ({
   const [threshold, setThreshold] = useState(499)
 
   React.useEffect(() => {
-    const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "https://propremiumcare.com/store-backend"
-    fetch(`${backendUrl}/store/shipping-threshold`, {
-      headers: {
-        "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "",
-      },
+    fetchShippingThresholdClient().then((value) => {
+      if (value !== null) setThreshold(value)
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && typeof data.threshold === "number") {
-          setThreshold(data.threshold)
-        }
-      })
-      .catch((err) => console.error("Error fetching shipping threshold:", err))
   }, [])
 
   React.useEffect(() => {

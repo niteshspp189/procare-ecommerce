@@ -176,14 +176,16 @@ const DynamicHeroBanner: React.FC<DynamicHeroBannerProps> = ({ banners = [] }) =
             className="block relative overflow-hidden w-full h-full cursor-pointer"
           >
             <picture className="w-full h-full block">
-              <source media="(max-width: 767px)" srcSet={mobileSrc} />
+              <source media="(max-width: 767px)" srcSet={mobileSrc} width={390} height={520} />
               <img
                 src={desktopSrc}
                 alt={altText}
+                width={1920}
+                height={700}
                 className="w-full h-full object-cover object-top block transition-transform duration-[5s] group-hover:scale-105"
                 loading="eager"
                 fetchPriority="high"
-                decoding="sync"
+                decoding="async"
                 draggable={false}
               />
             </picture>

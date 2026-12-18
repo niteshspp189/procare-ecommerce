@@ -11,6 +11,7 @@ import { convertToLocale } from "@lib/util/money"
 import { applyPromotions } from "@lib/data/cart"
 
 import { useEffect, useState } from "react"
+import { fetchShippingThresholdClient } from "@lib/util/shipping-threshold"
 
 type SummaryProps = {
   cart: HttpTypes.StoreCart & {
@@ -33,19 +34,9 @@ const Summary = ({ cart }: SummaryProps) => {
   const [showCelebration, setShowCelebration] = useState(false)
 
   useEffect(() => {
-    const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "https://propremiumcare.com/store-backend"
-    fetch(`${backendUrl}/store/shipping-threshold`, {
-      headers: {
-        "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "",
-      },
+    fetchShippingThresholdClient().then((value) => {
+      if (value !== null) setThreshold(value)
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && typeof data.threshold === "number") {
-          setThreshold(data.threshold)
-        }
-      })
-      .catch((err) => console.error("Error fetching shipping threshold:", err))
   }, [])
 
   const step = getCheckoutStep(cart)

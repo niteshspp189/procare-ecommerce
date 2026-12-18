@@ -151,7 +151,7 @@ export default async function StagingHome(props: {
   const firstCategoryProducts = bestSellerCategories.length > 0 ? initialProducts[bestSellerCategories[0].id] || [] : []
 
   return (
-    <div className="animate-fade-in font-sans bg-white overflow-x-hidden w-full">
+    <div className="font-sans bg-white overflow-x-hidden w-full">
       {/* DYNAMIC HERO BANNER */}
       <DynamicHeroBanner banners={heroBanners} />
 
@@ -163,7 +163,7 @@ export default async function StagingHome(props: {
           className="py-8 sm:py-12"
           fullWidth={true}
         >
-          <div className="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-3.5 w-full animate-fade-in-up mt-6">
+          <div className="max-w-[1640px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 lg:gap-3.5 w-full mt-6">
             {/* Shoe Care */}
             <div className="flex flex-col group">
               <LocalizedClientLink href="/categories/shoe-care" className="relative block overflow-hidden rounded-[6px] bg-gray-100 aspect-[9/10] shadow-md group-hover:shadow-xl transition-all duration-500">
@@ -307,6 +307,8 @@ export default async function StagingHome(props: {
                   <img 
                     src={`/images/landing-page-images/review-${num}.png`} 
                     alt={`Customer Review ${num}`} 
+                    width={587}
+                    height={275}
                     loading="lazy"
                     decoding="async"
                     className="w-full h-auto rounded-[16px] shadow-lg border border-gray-100 object-contain"

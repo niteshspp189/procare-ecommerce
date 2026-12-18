@@ -2,6 +2,7 @@
 
 import { convertToLocale } from "@lib/util/money"
 import { trackMetaEvent } from "@lib/util/meta-pixel"
+import { fetchShippingThresholdClient } from "@lib/util/shipping-threshold"
 import { updateLineItem } from "@lib/data/cart"
 import { HttpTypes } from "@medusajs/types"
 import DeleteButton from "@modules/common/components/delete-button"
@@ -27,19 +28,9 @@ const CartDropdown = ({
   const [, startTransition] = useTransition()
 
   useEffect(() => {
-    const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "https://propremiumcare.com/store-backend"
-    fetch(`${backendUrl}/store/shipping-threshold`, {
-      headers: {
-        "x-publishable-api-key": process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "",
-      },
+    fetchShippingThresholdClient().then((value) => {
+      if (value !== null) setThreshold(value)
     })
-      .then((res) => res.json())
-      .then((data) => {
-        if (data && typeof data.threshold === "number") {
-          setThreshold(data.threshold)
-        }
-      })
-      .catch((err) => console.error("Error fetching shipping threshold:", err))
   }, [])
 
   // Sync local quantities when cart prop changes (after router.refresh)

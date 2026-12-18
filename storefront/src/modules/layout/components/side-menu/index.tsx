@@ -42,6 +42,7 @@ const SideMenu = ({ regions, locales, currentLocale, customer }: SideMenuProps) 
               <div className="relative flex h-full">
                 <Popover.Button
                   data-testid="nav-menu-button"
+                  aria-label="Open menu"
                   className="relative h-full flex items-center transition-all ease-out duration-200 focus:outline-none p-2 text-black dark:text-white hover:bg-gray-100 dark:hover:bg-gray-800 rounded"
                 >
                   {/* Hamburger Icon - always visible */}
