@@ -413,8 +413,7 @@ const formatSpecValue = (value: any): string => {
   const title = product?.title || "Professional Shoe Care Kit"
   const breadcrumbName = product?.title || "PRO Sport Performance Insole"
   const productMeta = (product?.metadata ?? {}) as Record<string, any>
-  const pageHeading = String(productMeta.seo_h1 || "").trim() || title
-  const descriptionHeading = String(productMeta.description_heading || "").trim()
+  const descriptionH1 = String(productMeta.description_h1 || "").trim()
   const subtitle = product?.subtitle || product?.description?.slice(0, 100) || "A stain & water repellent that performs and is earth friendly"
   const sizeDisplay = useMemo(() => {
     const meta = (product?.metadata || {}) as Record<string, any>
@@ -741,7 +740,11 @@ const formatSpecValue = (value: any): string => {
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-12 mt-4">
           <div className="block lg:hidden w-full">
             <div className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-2">Home / {title}</div>
-            <h1 className="text-3xl font-semibold mb-2 text-black">{pageHeading}</h1>
+            {descriptionH1 ? (
+              <h2 className="text-3xl font-semibold mb-2 text-black">{title}</h2>
+            ) : (
+              <h1 className="text-3xl font-semibold mb-2 text-black">{title}</h1>
+            )}
             {metadata.rating ? (
               <div className="mb-3">
                 <StarRating 
@@ -782,7 +785,11 @@ const formatSpecValue = (value: any): string => {
             <div className="bg-white rounded-2xl p-4 sm:p-6 lg:p-8 shadow-sm border border-gray-100">
               <div className="hidden lg:block">
                 <div className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-3">Home / {title}</div>
-                <h1 className="text-3xl font-semibold mb-2 text-black">{pageHeading}</h1>
+                {descriptionH1 ? (
+                  <h2 className="text-3xl font-semibold mb-2 text-black">{title}</h2>
+                ) : (
+                  <h1 className="text-3xl font-semibold mb-2 text-black">{title}</h1>
+                )}
                 {metadata.rating ? (
                   <div className="mb-3">
                     <StarRating 
@@ -1086,8 +1093,8 @@ const formatSpecValue = (value: any): string => {
                   </div>
                   {activeAccordion === "description" && (
                     <div className="pl-4 pr-2 pb-4 text-black text-sm leading-relaxed">
-                      {descriptionHeading ? (
-                        <h2 className="text-base font-semibold text-black mb-2">{descriptionHeading}</h2>
+                      {descriptionH1 ? (
+                        <h1 className="text-base font-semibold text-black mb-2">{descriptionH1}</h1>
                       ) : null}
                       <p className="mb-3">{String(product.description || '').replace(/\*\*/g, '').replace(/ {2,}/g, ' ')}</p>
                       {metadata.key_benefits && (
