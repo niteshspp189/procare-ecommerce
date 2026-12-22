@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   keywords: contactSeo?.keywords
     ? contactSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/contact",
+  },
 }
 
 const s = {

@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   keywords: faqSeo?.keywords
     ? faqSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/faq",
+  },
 }
 
 const FAQPage = () => {

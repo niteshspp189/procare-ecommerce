@@ -21,6 +21,9 @@ export async function generateMetadata({ params }: BlogPostPageProps): Promise<M
   return {
     title: `${post.title} | PRO Care Guide`,
     description: post.excerpt || `Read ${post.title} on the official PRO Care shoe care journal.`,
+    alternates: {
+      canonical: `/blog/${slug}`,
+    },
     openGraph: {
       title: post.title,
       description: post.excerpt || undefined,

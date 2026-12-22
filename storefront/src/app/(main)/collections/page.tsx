@@ -9,6 +9,9 @@ import Button from "@modules/common/components/button"
 export const metadata: Metadata = {
   title: "Collections | Pro Premium Care",
   description: "Explore curated shoe care, foot comfort, and accessory collections from Pro Premium Care.",
+  alternates: {
+    canonical: "/collections",
+  },
 }
 
 type Props = {

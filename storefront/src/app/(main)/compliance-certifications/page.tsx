@@ -13,6 +13,9 @@ export const metadata: Metadata = {
   keywords: complianceSeo?.keywords
     ? complianceSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/compliance-certifications",
+  },
 }
 
 export default function ComplianceCertificationsPage() {

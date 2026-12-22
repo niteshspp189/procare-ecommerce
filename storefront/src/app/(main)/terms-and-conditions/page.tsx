@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   keywords: termsSeo?.keywords
     ? termsSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/terms-and-conditions",
+  },
 }
 
 export default function TermsAndConditions() {

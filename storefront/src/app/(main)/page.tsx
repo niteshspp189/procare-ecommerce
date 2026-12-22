@@ -38,6 +38,9 @@ export const metadata: Metadata = {
         "Leather Shoe Polish",
         "Shoe Insoles",
       ],
+  alternates: {
+    canonical: "/",
+  },
   openGraph: {
     title: homeSeo?.title || "Premium Shoe Care Products & Insoles | PRO Care",
     description:

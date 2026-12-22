@@ -12,6 +12,7 @@ export const dynamic = "force-dynamic"
 export const metadata: Metadata = {
   title: "Professional Shoe Care Kit | Pro Premium Care",
   description: "A stain & water repellent that performs and is earth friendly",
+  robots: { index: false, follow: false },
 }
 
 export default async function StagingProductPage(props: {

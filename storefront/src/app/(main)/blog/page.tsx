@@ -14,6 +14,9 @@ export const metadata: Metadata = {
     "suede restoration",
     "pro shoe care blog",
   ],
+  alternates: {
+    canonical: "/blog",
+  },
 }
 
 export default async function BlogPage() {

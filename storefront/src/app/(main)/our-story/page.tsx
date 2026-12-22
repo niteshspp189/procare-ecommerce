@@ -14,6 +14,9 @@ export const metadata: Metadata = {
   keywords: storySeo?.keywords
     ? storySeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/our-story",
+  },
 }
 
 const AwardIcon = () => (

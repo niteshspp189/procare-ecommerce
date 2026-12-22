@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   keywords: privacySeo?.keywords
     ? privacySeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/privacy-policy",
+  },
 }
 
 export default function PrivacyPolicy() {

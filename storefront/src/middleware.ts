@@ -1,5 +1,8 @@
 import { HttpTypes } from "@medusajs/types"
 import { NextRequest, NextResponse } from "next/server"
+import { isLegacyGone, resolveLegacyRedirect } from "@lib/util/legacy-seo"
+
+const CANONICAL_ORIGIN = "https://www.propremiumcare.com"
 
 const BACKEND_URL = process.env.MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
@@ -94,8 +97,42 @@ async function getCountryCode(
 }
 
 export async function middleware(request: NextRequest) {
+  const pathname = request.nextUrl.pathname
+  const reqHost = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(":")[0]
+    .toLowerCase()
+  const isApexHost = reqHost === "propremiumcare.com"
+  const isReadMethod = request.method === "GET" || request.method === "HEAD"
+
+  // 1. Mark permanently removed WordPress / WooCommerce / video URLs as 410 Gone
+  if (isLegacyGone(pathname)) {
+    return new NextResponse("Gone", {
+      status: 410,
+      headers: {
+        "Content-Type": "text/plain; charset=utf-8",
+        "X-Robots-Tag": "noindex, nofollow",
+        "Cache-Control": "public, max-age=86400",
+      },
+    })
+  }
+
+  // 2. Permanently redirect legacy WooCommerce/WordPress paths to clean canonical URLs
+  const legacyTarget = resolveLegacyRedirect(pathname)
+  if (legacyTarget) {
+    const base = isApexHost || reqHost === "www.propremiumcare.com" ? CANONICAL_ORIGIN : request.nextUrl.origin
+    return NextResponse.redirect(`${base}${legacyTarget}`, 301)
+  }
+
+  // 3. Canonicalize non-www traffic on production apex domain to www.propremiumcare.com
+  if (isApexHost && isReadMethod) {
+    return NextResponse.redirect(
+      `${CANONICAL_ORIGIN}${pathname}${request.nextUrl.search}`,
+      301
+    )
+  }
+
   // Pass static files directly
-  if (request.nextUrl.pathname.includes(".")) {
+  if (pathname.includes(".")) {
     return NextResponse.next()
   }
 
@@ -130,6 +167,6 @@ export async function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    "/((?!api|_next/static|_next/image|favicon.ico|images|assets|png|svg|jpg|jpeg|gif|webp).*)",
+    "/((?!api|_next/static|_next/image|favicon.ico|images|png|svg|jpg|jpeg|gif|webp).*)",
   ],
 }

@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   keywords: refundSeo?.keywords
     ? refundSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/refund-policy",
+  },
 }
 
 export default function RefundPolicy() {

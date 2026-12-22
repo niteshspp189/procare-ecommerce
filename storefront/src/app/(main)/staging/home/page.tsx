@@ -14,6 +14,7 @@ export const revalidate = 60
 export const metadata: Metadata = {
   title: "Pro Premium Care | Staging Home",
   description: "Experience the ultimate in shoe care and foot comfort.",
+  robots: { index: false, follow: false },
 }
 
 const s = {

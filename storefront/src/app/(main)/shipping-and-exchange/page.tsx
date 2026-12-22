@@ -12,6 +12,9 @@ export const metadata: Metadata = {
   keywords: shippingSeo?.keywords
     ? shippingSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/shipping-and-exchange",
+  },
 }
 
 export default function ShippingAndExchange() {

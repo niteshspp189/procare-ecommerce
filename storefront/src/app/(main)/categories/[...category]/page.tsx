@@ -69,7 +69,7 @@ export async function generateMetadata(props: Props): Promise<Metadata> {
       description,
       keywords,
       alternates: {
-        canonical: `${params.category.join("/")}`,
+        canonical: `/categories/${params.category.join("/")}`,
       },
       openGraph: {
         title,

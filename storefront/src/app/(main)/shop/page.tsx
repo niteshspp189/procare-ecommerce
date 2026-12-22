@@ -15,6 +15,9 @@ export const metadata: Metadata = {
   keywords: shopSeo?.keywords
     ? shopSeo.keywords.split(",").map((k) => k.trim())
     : undefined,
+  alternates: {
+    canonical: "/shop",
+  },
 }
 
 type Params = {
