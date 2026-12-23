@@ -143,6 +143,7 @@ export default async function CategoryTemplate({
   return (
     <div style={s.container as any} className="animate-fade-in">
       <div style={s.inner as any}>
+        <h1 className="sr-only">{category.name}</h1>
         <div style={s.breadcrumb as any} className="opacity-60 hover:opacity-100 transition-opacity">
           <LocalizedClientLink href="/" className="hover:text-black transition-colors">Home</LocalizedClientLink>
           <span className="mx-2">&gt;</span>
@@ -154,6 +155,8 @@ export default async function CategoryTemplate({
         <div style={s.heroBanner as any} className="animate-scale-in">
           <img 
             src={bannerImageSrc} 
+            width={1400}
+            height={300}
             style={s.heroBg as any} 
             alt={dynamicBanner?.alt_text || `${category.name} Banner`} 
           />
@@ -180,7 +183,7 @@ export default async function CategoryTemplate({
             </div>
           </aside>
 
-          <main
+          <div
             style={{ ...(s.main as any), animationDelay: "0.2s" }}
             className="animate-fade-in-up w-full"
           >
@@ -203,7 +206,7 @@ export default async function CategoryTemplate({
                 colorValue={color}
               />
             </Suspense>
-          </main>
+          </div>
         </div>
       </div>
     </div>

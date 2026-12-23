@@ -731,11 +731,7 @@ const formatSpecValue = (value: any): string => {
         <div className="flex flex-col lg:flex-row gap-6 lg:gap-12 mt-4">
           <div className="block lg:hidden w-full">
             <div className="text-[10px] text-gray-400 font-bold tracking-widest uppercase mb-2">Home / {title}</div>
-            {descriptionH1 ? (
-              <h2 className="text-3xl font-semibold mb-2 text-black">{title}</h2>
-            ) : (
-              <h1 className="text-3xl font-semibold mb-2 text-black">{title}</h1>
-            )}
+            <p role="heading" aria-level={descriptionH1 ? 2 : 1} className="text-3xl font-semibold mb-2 text-black">{title}</p>
             {metadata.rating ? (
               <div className="mb-3">
                 <StarRating 
@@ -1040,6 +1036,8 @@ const formatSpecValue = (value: any): string => {
                               <img 
                                 src={finalIconSource} 
                                 alt={displayLabel} 
+                                width={48}
+                                height={48}
                                 className="w-[38px] h-[38px] sm:w-[48px] sm:h-[48px] object-contain"
                                 onError={(e) => {
                                   const target = e.currentTarget;
@@ -1393,21 +1391,21 @@ const formatSpecValue = (value: any): string => {
                       <>
                         <div className="how-step-card text-left flex-shrink-0 w-[84vw] max-w-[343px] sm:w-[343px] snap-center sm:snap-start select-none">
                           <div className="h-[260px] sm:h-[280px] bg-transparent rounded-2xl sm:rounded-3xl border border-gray-100 flex flex-col items-center justify-center mb-4 sm:mb-6 overflow-hidden relative group p-0">
-                            <img src="/images/product-detail-images/how1.png" alt="Clean" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
+                            <img src="/images/product-detail-images/how1.png" alt="Clean" width={4096} height={4096} loading="lazy" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
                           </div>
                           <h3 className="font-semibold text-base mb-1 text-black">Clean</h3>
                           <p className="text-xs text-gray-500 leading-relaxed">Remove dirt and debris from your shoes.</p>
                         </div>
                         <div className="how-step-card text-left flex-shrink-0 w-[84vw] max-w-[343px] sm:w-[343px] snap-center sm:snap-start select-none">
                           <div className="h-[260px] sm:h-[280px] bg-transparent rounded-2xl sm:rounded-3xl border border-gray-100 flex flex-col items-center justify-center mb-4 sm:mb-6 overflow-hidden relative group p-0">
-                            <img src="/images/product-detail-images/how2.png" alt="Apply" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
+                            <img src="/images/product-detail-images/how2.png" alt="Apply" width={4096} height={4096} loading="lazy" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
                           </div>
                           <h3 className="font-semibold text-base mb-1 text-black">Apply</h3>
                           <p className="text-xs text-gray-500 leading-relaxed">Use the solution with gentle circular motions.</p>
                         </div>
                         <div className="how-step-card text-left flex-shrink-0 w-[84vw] max-w-[343px] sm:w-[343px] snap-center sm:snap-start select-none">
                           <div className="h-[260px] sm:h-[280px] bg-transparent rounded-2xl sm:rounded-3xl border border-gray-100 flex flex-col items-center justify-center mb-4 sm:mb-6 overflow-hidden relative group p-0">
-                            <img src="/images/product-detail-images/how3.png" alt="Dry" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
+                            <img src="/images/product-detail-images/how3.png" alt="Dry" width={4096} height={4096} loading="lazy" className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-500" />
                           </div>
                           <h3 className="font-semibold text-base mb-1 text-black">Dry</h3>
                           <p className="text-xs text-gray-500 leading-relaxed">Let your shoes air dry naturally.</p>

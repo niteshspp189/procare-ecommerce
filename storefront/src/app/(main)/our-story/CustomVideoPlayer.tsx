@@ -26,6 +26,8 @@ export default function CustomVideoPlayer({ videoId }: { videoId: string }) {
             <img 
                 src={`https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`} 
                 alt="Video thumbnail" 
+                width={1280}
+                height={720}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
             />
             {/* Play Button Overlay */}

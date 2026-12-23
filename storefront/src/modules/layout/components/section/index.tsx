@@ -5,6 +5,7 @@ interface SectionProps {
   children: React.ReactNode
   title?: string
   subtitle?: string
+  titleAs?: "h1" | "h2"
   className?: string
   innerClassName?: string
   id?: string
@@ -15,11 +16,13 @@ export default function Section({
   children,
   title,
   subtitle,
+  titleAs = "h2",
   className,
   innerClassName,
   id,
   fullWidth = false,
 }: SectionProps) {
+  const TitleTag = titleAs
   return (
     <section id={id} className={clsx("w-full bg-white", className)}>
       <div className={clsx(
@@ -34,9 +37,9 @@ export default function Section({
               </p>
             )}
             {title && (
-              <h2 className="text-[clamp(28px,4vw,42px)] font-normal text-black leading-tight">
+              <TitleTag className="text-[clamp(28px,4vw,42px)] font-normal text-black leading-tight">
                 {title}
-              </h2>
+              </TitleTag>
             )}
           </div>
         )}

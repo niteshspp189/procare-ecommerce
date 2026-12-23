@@ -113,14 +113,14 @@ const CartDropdown = ({
         data-testid="nav-cart-dropdown"
       >
         <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-          <h2 className="text-lg font-semibold tracking-wide">
+          <p className="text-lg font-semibold tracking-wide">
             Your Cart{" "}
             {totalItems > 0 && (
               <span className="text-gray-400 font-normal text-sm">
                 ({totalItems} {totalItems === 1 ? "item" : "items"})
               </span>
             )}
-          </h2>
+          </p>
           <button
             onClick={closeDrawer}
             className="flex items-center justify-center w-9 h-9 rounded-full hover:bg-gray-100 transition-colors"

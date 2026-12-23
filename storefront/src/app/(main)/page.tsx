@@ -163,6 +163,7 @@ export default async function StagingHome(props: {
         <Section 
           subtitle="Crafted for Performance. Designed for Everyday Care."
           title="Innovating Shoe Care for Everyday Ease"
+          titleAs="h1"
           className="py-8 sm:py-12"
           fullWidth={true}
         >
@@ -176,6 +177,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('shoe-care', imgBase + 'cat-shoecare-new.webp')} 
                   alt="Shoe Care" 
+                  width={1000}
+                  height={1000}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
@@ -194,6 +197,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('insoles', imgBase + 'cat-insoles-new.webp')} 
                   alt="Insoles" 
+                  width={1000}
+                  height={1000}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
@@ -212,6 +217,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('foot-care', imgBase + 'cat-footcare-new.webp')} 
                   alt="Hand & Foot Care" 
+                  width={1000}
+                  height={1000}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 
@@ -230,6 +237,8 @@ export default async function StagingHome(props: {
                 <img 
                   src={getCatCardImg('accessories', imgBase + 'cat-accessories-new.webp')} 
                   alt="Accessories" 
+                  width={1000}
+                  height={1000}
                   loading="lazy"
                   decoding="async"
                   className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105" 

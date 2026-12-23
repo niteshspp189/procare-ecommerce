@@ -113,8 +113,9 @@ const OurStoryPage = async () => {
         <div className="bg-white">
             {/* HERO BANNER */}
             <div className="relative overflow-hidden flex items-center justify-center bg-black text-white w-full" style={{aspectRatio: '1920 / 800', height: 'auto', maxHeight: '550px'}}>
+                <h1 className="sr-only">Our Story – MV Shoecare &amp; PRO Shoe Care</h1>
                 <div className="absolute inset-0">
-                    <img src={heroBannerImg} className="w-full h-full object-cover object-top" alt={heroBannerAlt} />
+                    <img src={heroBannerImg} width={1920} height={800} className="w-full h-full object-cover object-top" alt={heroBannerAlt} />
                 </div>
             </div>
 
@@ -179,6 +180,8 @@ const OurStoryPage = async () => {
                                 <img 
                                     src={pillar.image} 
                                     alt={pillar.title} 
+                                    width={362}
+                                    height={297}
                                     className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                                 />
                             </div>
@@ -200,6 +203,8 @@ const OurStoryPage = async () => {
                     <img 
                         src={wideBannerImg} 
                         alt={wideBannerAlt} 
+                        width={1920}
+                        height={700}
                         className="w-full h-full object-cover rounded-3xl"
                     />
                 </div>
