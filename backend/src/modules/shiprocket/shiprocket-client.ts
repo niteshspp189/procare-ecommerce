@@ -576,4 +576,70 @@ export class ShiprocketClient {
   }
 }
 
+export interface ShiprocketFinancialInput {
+  undiscountedItemsTotal: number
+  shippingCharges: number
+  fullOrderTotal: number
+  isPartialCod: boolean
+  isCodOrder?: boolean
+  advancePaid: number
+  codBalance: number
+}
+
+export interface ShiprocketFinancialFields {
+  grandTotal: number
+  totalDiscount: number
+  subTotal: number
+  partialCodCollected?: number
+  comment: string
+  usedNativePartialCod: boolean
+}
+
+/**
+ * Compute Shiprocket order pricing and Partial COD fields for POST /orders/create/adhoc.
+ * Sends `partial_cod_collected` natively when valid (0 < advancePaid < subTotal) so Shiprocket
+ * preserves true order total/GST invoice and tracks Partial COD Collected / Value in reports.
+ */
+export function buildShiprocketFinancialFields(input: ShiprocketFinancialInput): ShiprocketFinancialFields {
+  const subTotal = Math.round(input.undiscountedItemsTotal)
+  const shippingCharges = Math.round(input.shippingCharges)
+  const fullOrderTotal = Math.round(input.fullOrderTotal)
+  const advancePaid = Math.round(input.advancePaid)
+  const codBalance = Math.round(input.codBalance)
+
+  if (input.isPartialCod && advancePaid > 0) {
+    // Shiprocket enforces partial_cod_collected < sub_total on create/adhoc
+    if (advancePaid < subTotal) {
+      const promoDiscount = Math.max(0, subTotal + shippingCharges - fullOrderTotal)
+      const effectiveCodBalance = codBalance > 0 ? codBalance : Math.max(0, fullOrderTotal - advancePaid)
+      return {
+        grandTotal: fullOrderTotal,
+        totalDiscount: promoDiscount,
+        subTotal,
+        partialCodCollected: advancePaid,
+        comment: `PARTIAL COD: ₹${advancePaid} already paid online. Remaining balance ₹${effectiveCodBalance} to be collected on delivery.`,
+        usedNativePartialCod: true,
+      }
+    }
+
+    // Fallback when advancePaid >= subTotal (e.g. shipping exceeds item subtotal)
+    const fallbackGrandTotal = codBalance > 0 ? codBalance : Math.max(1, fullOrderTotal - advancePaid)
+    return {
+      grandTotal: fallbackGrandTotal,
+      totalDiscount: Math.max(0, subTotal + shippingCharges - fallbackGrandTotal),
+      subTotal,
+      comment: `PARTIAL COD: ₹${advancePaid} already paid online. Remaining balance ₹${fallbackGrandTotal} to be collected on delivery.`,
+      usedNativePartialCod: false,
+    }
+  }
+
+  return {
+    grandTotal: fullOrderTotal,
+    totalDiscount: Math.max(0, subTotal + shippingCharges - fullOrderTotal),
+    subTotal,
+    comment: input.isCodOrder ? "COD Order via Medusa" : "Prepaid Order via Medusa",
+    usedNativePartialCod: false,
+  }
+}
+
 export const shiprocketClient = new ShiprocketClient()

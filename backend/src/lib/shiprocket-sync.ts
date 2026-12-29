@@ -1,4 +1,4 @@
-import { shiprocketClient } from "../modules/shiprocket/shiprocket-client"
+import { buildShiprocketFinancialFields, shiprocketClient } from "../modules/shiprocket/shiprocket-client"
 import crypto from "crypto"
 
 export async function syncOrderToShiprocket(orderId: string, container: any): Promise<{
@@ -180,18 +180,22 @@ export async function syncOrderToShiprocket(orderId: string, container: any): Pr
       const advanceAmount = Number(orderMeta.advance_paid || 0)
       const codBalance = Number(orderMeta.cod_balance || 0)
 
-      // For Partial COD: collect only codBalance at delivery; advance amount is credited as discount to satisfy Shiprocket formula
-      const grandTotal = (isPartialCod && codBalance > 0) ? codBalance : fullOrderTotal
-      const totalDiscount = Math.max(0, undiscountedItemsTotal + shippingCharges - grandTotal)
+      const financials = buildShiprocketFinancialFields({
+        undiscountedItemsTotal,
+        shippingCharges,
+        fullOrderTotal,
+        isPartialCod,
+        isCodOrder: isPartialCod,
+        advancePaid: advanceAmount,
+        codBalance,
+      })
 
       const orderPayload = {
         order_id: channelOrderId,
         order_date: new Date(order.created_at || Date.now()).toISOString().replace("T", " ").substring(0, 19),
         pickup_location: "Primary",
         channel_id: "",
-        comment: isPartialCod
-          ? `PARTIAL COD: ₹${advanceAmount} already paid online. Remaining balance ₹${codBalance} to be collected on delivery.`
-          : "Prepaid Order via Medusa",
+        comment: financials.comment,
         billing_customer_name: address.first_name || "Customer",
         billing_last_name: address.last_name || "",
         billing_address: address.address_1 || "Address Line 1",
@@ -208,9 +212,10 @@ export async function syncOrderToShiprocket(orderId: string, container: any): Pr
         shipping_charges: shippingCharges,
         giftwrap_charges: 0,
         transaction_charges: 0,
-        total_discount: totalDiscount,
-        sub_total: undiscountedItemsTotal,
-        grand_total: grandTotal,
+        total_discount: financials.totalDiscount,
+        sub_total: financials.subTotal,
+        grand_total: financials.grandTotal,
+        ...(financials.partialCodCollected !== undefined ? { partial_cod_collected: financials.partialCodCollected } : {}),
         length: 10,
         breadth: 10,
         height: 10,

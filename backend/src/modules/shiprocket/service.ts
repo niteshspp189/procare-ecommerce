@@ -1,7 +1,7 @@
 import { AbstractFulfillmentProviderService } from "@medusajs/framework/utils"
 import { CalculatedShippingOptionPrice, CreateFulfillmentResult } from "@medusajs/types"
 import { Modules } from "@medusajs/utils"
-import { shiprocketClient } from "./shiprocket-client"
+import { buildShiprocketFinancialFields, shiprocketClient } from "./shiprocket-client"
 
 export class ShiprocketFulfillmentService extends AbstractFulfillmentProviderService {
   static identifier = "shiprocket"
@@ -300,21 +300,21 @@ export class ShiprocketFulfillmentService extends AbstractFulfillmentProviderSer
     const rawGrandTotal = dbSummaryTotal ?? fullOrder?.total ?? fullOrder?.summary?.total ?? (undiscountedItemsTotal + shippingCharges - (totalItemDiscountSum + shippingDiscount))
     const fullOrderTotal = Math.round(parseFloat(rawGrandTotal.toString()))
 
-    // For Partial COD, the amount the delivery partner must collect is the remaining codBalance (e.g. ₹585).
-    // The advance amount already paid online (e.g. ₹103) is credited as an advance discount on the COD delivery invoice
-    // to strictly satisfy Shiprocket's formula: grand_total = sub_total + shipping_charges - total_discount.
-    const grandTotal = (isPartialCod && codBalance > 0) ? codBalance : fullOrderTotal
-    const totalDiscount = Math.max(0, undiscountedItemsTotal + shippingCharges - grandTotal)
-
-    const comment = isPartialCod
-      ? `PARTIAL COD: ₹${advancePaid} already paid online. Remaining balance ₹${codBalance} to be collected on delivery.`
-      : "Prepaid Order via Medusa"
+    const financials = buildShiprocketFinancialFields({
+      undiscountedItemsTotal,
+      shippingCharges,
+      fullOrderTotal,
+      isPartialCod,
+      isCodOrder: paymentMethod === "COD",
+      advancePaid,
+      codBalance,
+    })
 
     const orderData = {
       order_id: `OD${(displayId || fullOrder?.display_id || order?.display_id || order?.id || '').toString().padStart(8, '0')}`,
       order_date: new Date(fullOrder?.created_at || order?.created_at || Date.now()).toISOString().split('T')[0],
       pickup_location: "Primary",
-      comment: comment,
+      comment: financials.comment,
       billing_customer_name: name,
       billing_last_name: lastName,
       billing_address: addressLine1,
@@ -330,10 +330,11 @@ export class ShiprocketFulfillmentService extends AbstractFulfillmentProviderSer
       shipping_charges: shippingCharges,
       giftwrap_charges: 0,
       transaction_charges: 0,
-      total_discount: totalDiscount,
-      sub_total: undiscountedItemsTotal, // Shiprocket sub_total is original selling prices sum
+      total_discount: financials.totalDiscount,
+      sub_total: financials.subTotal,
       tax: Math.round(totalTax),
-      grand_total: grandTotal, // Shiprocket grand_total = sub_total + shipping_charges - total_discount
+      grand_total: financials.grandTotal,
+      ...(financials.partialCodCollected !== undefined ? { partial_cod_collected: financials.partialCodCollected } : {}),
       length: 10,
       breadth: 10,
       height: 10,
