@@ -6,7 +6,7 @@ const ALLOWED_EXTS = [".jpg", ".jpeg", ".png", ".webp"]
 
 export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
   try {
-    const { filename, base64, dataUrl } = req.body as any
+    const { filename, base64, dataUrl, prefix } = req.body as any
 
     if (!base64 && !dataUrl) {
       return res.status(400).json({
@@ -64,11 +64,15 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       fs.mkdirSync(staticDir, { recursive: true })
     }
 
-    const cleanBaseName = filename 
-      ? path.basename(filename, path.extname(filename)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 30)
+    const safePrefix = typeof prefix === "string" && /^[a-zA-Z0-9_-]{2,20}$/.test(prefix)
+      ? prefix.toLowerCase()
       : "banner"
 
-    const uniqueFilename = `banner-${Date.now()}-${cleanBaseName}${ext}`
+    const cleanBaseName = filename 
+      ? path.basename(filename, path.extname(filename)).replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 30)
+      : safePrefix
+
+    const uniqueFilename = `${safePrefix}-${Date.now()}-${cleanBaseName}${ext}`
     const targetPath = path.join(staticDir, uniqueFilename)
 
     fs.writeFileSync(targetPath, fileBuffer)

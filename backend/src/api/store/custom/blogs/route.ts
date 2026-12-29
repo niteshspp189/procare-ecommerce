@@ -8,7 +8,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
     const category = (req.query.category as string) || undefined
     let query = pgConnection("cms_blog_post")
-      .select("id", "slug", "title", "excerpt", "category", "featured_image", "author", "read_time", "published_at", "created_at")
+      .select("id", "slug", "title", "excerpt", "category", "featured_image", "author", "read_time", "seo_title", "meta_description", "seo_keywords", "published_at", "created_at")
       .where("is_published", true)
       .orderBy("display_order", "asc")
       .orderBy("published_at", "desc")

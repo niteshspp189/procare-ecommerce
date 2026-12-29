@@ -161,26 +161,56 @@ To maintain velvet leathers, you need 3 specialized tools:
   },
 ]
 
+let blogTableReadyPromise: Promise<void> | null = null
+
 export async function ensureBlogTableExists(knex: any) {
-  const exists = await knex.schema.hasTable("cms_blog_post")
-  if (!exists) {
-    await knex.schema.createTable("cms_blog_post", (table: any) => {
-      table.string("id", 255).primary()
-      table.string("slug", 255).unique().notNullable()
-      table.string("title", 500).notNullable()
-      table.text("excerpt").nullable()
-      table.text("content").notNullable()
-      table.string("category", 100).nullable()
-      table.text("featured_image").nullable()
-      table.string("author", 100).defaultTo("PRO Care Editorial")
-      table.string("read_time", 50).defaultTo("4 min read")
-      table.boolean("is_published").defaultTo(true)
-      table.integer("display_order").defaultTo(0)
-      table.timestamp("published_at").defaultTo(knex.fn.now())
-      table.timestamp("created_at").defaultTo(knex.fn.now())
-      table.timestamp("updated_at").defaultTo(knex.fn.now())
-    })
+  if (blogTableReadyPromise) {
+    return blogTableReadyPromise
   }
+
+  blogTableReadyPromise = (async () => {
+    const exists = await knex.schema.hasTable("cms_blog_post")
+    if (!exists) {
+      await knex.schema.createTable("cms_blog_post", (table: any) => {
+        table.string("id", 255).primary()
+        table.string("slug", 255).unique().notNullable()
+        table.string("title", 500).notNullable()
+        table.text("excerpt").nullable()
+        table.text("content").notNullable()
+        table.string("category", 100).nullable()
+        table.text("featured_image").nullable()
+        table.string("author", 100).defaultTo("PRO Care Editorial")
+        table.string("read_time", 50).defaultTo("4 min read")
+        table.string("seo_title", 500).nullable()
+        table.text("meta_description").nullable()
+        table.text("seo_keywords").nullable()
+        table.boolean("is_published").defaultTo(true)
+        table.integer("display_order").defaultTo(0)
+        table.timestamp("published_at").defaultTo(knex.fn.now())
+        table.timestamp("created_at").defaultTo(knex.fn.now())
+        table.timestamp("updated_at").defaultTo(knex.fn.now())
+      })
+      return
+    }
+
+    // Backfill SEO columns cleanly on existing databases
+    const missingColumns: Array<{ name: string; add: (table: any) => void }> = [
+      { name: "seo_title", add: (table) => table.string("seo_title", 500).nullable() },
+      { name: "meta_description", add: (table) => table.text("meta_description").nullable() },
+      { name: "seo_keywords", add: (table) => table.text("seo_keywords").nullable() },
+    ]
+    for (const col of missingColumns) {
+      const hasCol = await knex.schema.hasColumn("cms_blog_post", col.name)
+      if (!hasCol) {
+        await knex.schema.alterTable("cms_blog_post", col.add)
+      }
+    }
+  })().catch((err) => {
+    blogTableReadyPromise = null
+    throw err
+  })
+
+  return blogTableReadyPromise
 }
 
 export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
@@ -222,6 +252,9 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       featured_image,
       author = "PRO Care Editorial",
       read_time = "4 min read",
+      seo_title,
+      meta_description,
+      seo_keywords,
       is_published = true,
       display_order = 0,
     } = req.body as any
@@ -239,6 +272,14 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       .replace(/[\s_-]+/g, "-")
       .replace(/^-+|-+$/g, "")
 
+    const existingSlug = await pgConnection("cms_blog_post").where("slug", cleanSlug).first()
+    if (existingSlug) {
+      return res.status(400).json({
+        success: false,
+        message: `URL slug "${cleanSlug}" is already in use. Please choose a unique slug.`,
+      })
+    }
+
     const id = `post_${randomUUID().replace(/-/g, "").slice(0, 20)}`
     const newPost = {
       id,
@@ -250,6 +291,9 @@ export const POST = async (req: MedusaRequest, res: MedusaResponse) => {
       featured_image: featured_image ? featured_image.trim() : null,
       author: author ? author.trim() : "PRO Care Editorial",
       read_time: read_time ? read_time.trim() : "4 min read",
+      seo_title: seo_title && String(seo_title).trim() ? String(seo_title).trim() : null,
+      meta_description: meta_description && String(meta_description).trim() ? String(meta_description).trim() : null,
+      seo_keywords: seo_keywords && String(seo_keywords).trim() ? String(seo_keywords).trim() : null,
       is_published: Boolean(is_published),
       display_order: Number(display_order) || 0,
       published_at: new Date(),

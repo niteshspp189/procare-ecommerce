@@ -10,6 +10,9 @@ export interface BlogPost {
   featured_image?: string | null
   author: string
   read_time: string
+  seo_title?: string | null
+  meta_description?: string | null
+  seo_keywords?: string | null
   published_at?: string
   created_at?: string
 }
