@@ -39,7 +39,7 @@ function formatInlineMarkdown(text: string): string {
 }
 
 function isLikelyHtml(content: string): boolean {
-  return /<(h[1-6]|p|ul|ol|li|blockquote|div|strong|em|br|hr|a)\b[^>]*>/i.test(content)
+  return /<(h[1-6]|p|ul|ol|li|blockquote|div|strong|em|br|hr|a|img|figure|figcaption)\b[^>]*>/i.test(content)
 }
 
 /**
@@ -120,6 +120,10 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
   const [isLoading, setIsLoading] = useState(isEditMode)
   const [isSaving, setIsSaving] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [isUploadingInlineImage, setIsUploadingInlineImage] = useState(false)
+  const [showInlineImagePanel, setShowInlineImagePanel] = useState(false)
+  const [inlineImageUrl, setInlineImageUrl] = useState("")
+  const [inlineImageAlt, setInlineImageAlt] = useState("")
   const [slugTouched, setSlugTouched] = useState(isEditMode)
   const [editorMode, setEditorMode] = useState<"visual" | "html">("visual")
 
@@ -141,7 +145,9 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
   const [formSeoKeywords, setFormSeoKeywords] = useState("")
 
   const editorRef = useRef<HTMLDivElement>(null)
+  const savedSelectionRef = useRef<Range | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
+  const inlineFileInputRef = useRef<HTMLInputElement>(null)
 
   const loadPost = useCallback(async () => {
     if (!postId) return
@@ -201,6 +207,17 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
     }
   }
 
+  const saveEditorSelection = () => {
+    if (!editorRef.current) return
+    const sel = window.getSelection()
+    if (sel && sel.rangeCount > 0) {
+      const range = sel.getRangeAt(0)
+      if (editorRef.current.contains(range.commonAncestorContainer)) {
+        savedSelectionRef.current = range.cloneRange()
+      }
+    }
+  }
+
   const execFormat = (command: string, value?: string) => {
     if (editorMode !== "visual") return
     editorRef.current?.focus()
@@ -230,8 +247,9 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
       const doc = new DOMParser().parseFromString(html, "text/html")
       doc.querySelectorAll("script, style, meta, link").forEach((el) => el.remove())
       doc.querySelectorAll("*").forEach((el) => {
+        const allowed = el.tagName === "IMG" ? ["src", "alt"] : ["href", "target", "rel"]
         for (const attr of Array.from(el.attributes)) {
-          if (attr.name !== "href" && attr.name !== "target" && attr.name !== "rel") {
+          if (!allowed.includes(attr.name) || /^\s*javascript:/i.test(attr.value)) {
             el.removeAttribute(attr.name)
           }
         }
@@ -256,65 +274,107 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
     toast.success(`Estimated ${mins} min read (${words} words)`)
   }
 
-  const handleFeaturedImageUpload = async (file: File) => {
+  const uploadBlogImageFile = async (file: File, prefix: "blog" | "blog-inline"): Promise<string | null> => {
     const fileExt = ("." + (file.name.split(".").pop() || "")).toLowerCase()
     const mimeType = (file.type || "").toLowerCase()
     if (!ALLOWED_EXTS.includes(fileExt) && !ALLOWED_MIMES.includes(mimeType)) {
       toast.error(`Unsupported format (${fileExt || mimeType})! Only WebP (.webp), PNG (.png), and JPEG (.jpg, .jpeg) images are allowed.`)
-      if (fileInputRef.current) fileInputRef.current.value = ""
-      return
+      return null
     }
 
     if (file.size > MAX_FILE_SIZE_BYTES) {
       const sizeMB = (file.size / (1024 * 1024)).toFixed(2)
       toast.error(`File size (${sizeMB} MB) exceeds the 1.0 MB limit. Please compress your image.`)
-      if (fileInputRef.current) fileInputRef.current.value = ""
-      return
+      return null
     }
 
+    const dataUrl = await new Promise<string | null>((resolve) => {
+      const reader = new FileReader()
+      reader.onload = (ev) => resolve((ev.target?.result as string) || null)
+      reader.onerror = () => resolve(null)
+      reader.readAsDataURL(file)
+    })
+
+    if (!dataUrl) {
+      toast.error("Failed to read image file")
+      return null
+    }
+
+    const res = await fetch("/admin/custom/banners/upload", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ filename: file.name, dataUrl, prefix }),
+      credentials: "include",
+    })
+    const data = await res.json()
+    if (res.ok && data.success && data.url) {
+      return data.url
+    }
+    toast.error(data.message || `Upload failed with status ${res.status}`)
+    return null
+  }
+
+  const insertImageIntoContent = (src: string, altText: string) => {
+    const cleanSrc = src.trim()
+    if (!cleanSrc || /^\s*javascript:/i.test(cleanSrc)) {
+      toast.error("Please provide a valid image URL")
+      return
+    }
+    const cleanAlt = escapeHtml((altText || formTitle || "Article image").trim())
+    const imgHtml = `<figure><img src="${escapeHtml(cleanSrc)}" alt="${cleanAlt}" /></figure><p><br /></p>`
+
+    if (editorMode === "visual" && editorRef.current) {
+      editorRef.current.focus()
+      const sel = window.getSelection()
+      if (savedSelectionRef.current && editorRef.current.contains(savedSelectionRef.current.commonAncestorContainer)) {
+        sel?.removeAllRanges()
+        sel?.addRange(savedSelectionRef.current)
+        document.execCommand("insertHTML", false, imgHtml)
+      } else {
+        editorRef.current.insertAdjacentHTML("beforeend", imgHtml)
+      }
+      syncFromEditorDom()
+      saveEditorSelection()
+    } else {
+      setFormContent((prev) => `${prev ? `${prev}\n` : ""}${imgHtml}`)
+    }
+
+    setInlineImageUrl("")
+    setInlineImageAlt("")
+    setShowInlineImagePanel(false)
+    toast.success("Image inserted into article content!")
+  }
+
+  const handleFeaturedImageUpload = async (file: File) => {
     setIsUploadingImage(true)
     try {
-      const reader = new FileReader()
-      reader.onload = async (ev) => {
-        try {
-          const dataUrl = ev.target?.result as string
-          if (!dataUrl) {
-            toast.error("Failed to read image file")
-            return
-          }
-
-          const res = await fetch("/admin/custom/banners/upload", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ filename: file.name, dataUrl, prefix: "blog" }),
-            credentials: "include",
-          })
-          const data = await res.json()
-
-          if (res.ok && data.success && data.url) {
-            setFormFeaturedImage(data.url)
-            toast.success("Featured image uploaded successfully!")
-          } else {
-            toast.error(data.message || `Upload failed with status ${res.status}`)
-          }
-        } catch (err: any) {
-          console.error(err)
-          toast.error(err.message || "Network error uploading featured image")
-        } finally {
-          setIsUploadingImage(false)
-          if (fileInputRef.current) fileInputRef.current.value = ""
-        }
+      const url = await uploadBlogImageFile(file, "blog")
+      if (url) {
+        setFormFeaturedImage(url)
+        toast.success("Featured image uploaded successfully!")
       }
-      reader.onerror = () => {
-        toast.error("Error reading image file")
-        setIsUploadingImage(false)
-        if (fileInputRef.current) fileInputRef.current.value = ""
-      }
-      reader.readAsDataURL(file)
     } catch (err: any) {
       console.error(err)
-      toast.error(err.message || "Upload failed")
+      toast.error(err.message || "Network error uploading featured image")
+    } finally {
       setIsUploadingImage(false)
+      if (fileInputRef.current) fileInputRef.current.value = ""
+    }
+  }
+
+  const handleInlineImageUpload = async (file: File) => {
+    setIsUploadingInlineImage(true)
+    try {
+      const url = await uploadBlogImageFile(file, "blog-inline")
+      if (url) {
+        insertImageIntoContent(url, inlineImageAlt)
+      }
+    } catch (err: any) {
+      console.error(err)
+      toast.error(err.message || "Network error uploading content image")
+    } finally {
+      setIsUploadingInlineImage(false)
+      if (inlineFileInputRef.current) inlineFileInputRef.current.value = ""
     }
   }
 
@@ -565,6 +625,17 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
               </div>
             </div>
 
+            <input
+              ref={inlineFileInputRef}
+              type="file"
+              accept=".webp,.png,.jpg,.jpeg,image/webp,image/png,image/jpeg"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0]
+                if (file) handleInlineImageUpload(file)
+              }}
+            />
+
             {editorMode === "visual" ? (
               <div className="border border-gray-300 rounded-lg overflow-hidden bg-white shadow-2xs">
                 {/* Formatting Toolbar */}
@@ -583,32 +654,123 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
                   <ToolbarButton label="Divider" title="Horizontal Rule" onAction={() => execFormat("insertHorizontalRule")} />
                   <span className="w-px h-5 bg-gray-300 mx-1" />
                   <ToolbarButton label="Link" title="Insert Link" onAction={handleInsertLink} />
+                  <ToolbarButton
+                    label="Image"
+                    title="Insert Image into Content"
+                    className={showInlineImagePanel ? "bg-white border-gray-300 font-semibold text-gray-900" : ""}
+                    onAction={() => {
+                      saveEditorSelection()
+                      setShowInlineImagePanel((prev) => !prev)
+                    }}
+                  />
                   <ToolbarButton label="Clear" title="Clear Formatting" onAction={() => execFormat("removeFormat")} />
                   <span className="w-px h-5 bg-gray-300 mx-1" />
                   <ToolbarButton label="Undo" title="Undo" onAction={() => execFormat("undo")} />
                   <ToolbarButton label="Redo" title="Redo" onAction={() => execFormat("redo")} />
                 </div>
 
+                {/* Inline Image Insertion Bar */}
+                {showInlineImagePanel && (
+                  <div className="p-3 bg-gray-50/90 border-b border-gray-200 space-y-2">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                      <Text className="text-xs font-semibold text-gray-800">
+                        Insert Image at Cursor (Upload WebP/PNG/JPG ≤ 1.0 MB or Paste URL)
+                      </Text>
+                      <button
+                        type="button"
+                        onClick={() => setShowInlineImagePanel(false)}
+                        className="text-xs text-gray-500 hover:text-gray-800 cursor-pointer self-end sm:self-auto"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                      <div className="sm:col-span-5">
+                        <Input
+                          placeholder="Image URL (e.g. /static/... or https://...)"
+                          value={inlineImageUrl}
+                          onChange={(e) => setInlineImageUrl(e.target.value)}
+                          className="text-xs font-mono"
+                        />
+                      </div>
+                      <div className="sm:col-span-3">
+                        <Input
+                          placeholder="Alt text (SEO)"
+                          value={inlineImageAlt}
+                          onChange={(e) => setInlineImageAlt(e.target.value)}
+                          className="text-xs"
+                        />
+                      </div>
+                      <div className="sm:col-span-4 flex items-center gap-2">
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          size="small"
+                          isLoading={isUploadingInlineImage}
+                          onClick={() => inlineFileInputRef.current?.click()}
+                          className="flex items-center gap-1 whitespace-nowrap"
+                        >
+                          <Photo className="w-3.5 h-3.5" />
+                          Upload
+                        </Button>
+                        <Button
+                          type="button"
+                          variant="primary"
+                          size="small"
+                          disabled={!inlineImageUrl.trim()}
+                          onClick={() => insertImageIntoContent(inlineImageUrl, inlineImageAlt)}
+                          className="bg-black text-white hover:bg-gray-800 whitespace-nowrap"
+                        >
+                          Insert URL
+                        </Button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
                 {/* Editable Canvas */}
                 <div
                   ref={editorRef}
                   contentEditable
                   suppressContentEditableWarning
-                  onInput={syncFromEditorDom}
-                  onBlur={syncFromEditorDom}
+                  onInput={() => {
+                    syncFromEditorDom()
+                    saveEditorSelection()
+                  }}
+                  onMouseUp={saveEditorSelection}
+                  onKeyUp={saveEditorSelection}
+                  onBlur={() => {
+                    saveEditorSelection()
+                    syncFromEditorDom()
+                  }}
                   onPaste={handleEditorPaste}
                   data-placeholder="Start writing your article here..."
-                  className="min-h-[420px] max-h-[680px] overflow-y-auto p-5 text-sm text-gray-800 leading-relaxed outline-none focus:bg-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2.5 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-teal-500 [&_blockquote]:bg-teal-50/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:rounded-r [&_blockquote]:italic [&_a]:text-teal-700 [&_a]:underline [&_hr]:my-5 [&_hr]:border-gray-200"
+                  className="min-h-[420px] max-h-[680px] overflow-y-auto p-5 text-sm text-gray-800 leading-relaxed outline-none focus:bg-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2.5 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-teal-500 [&_blockquote]:bg-teal-50/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:rounded-r [&_blockquote]:italic [&_a]:text-teal-700 [&_a]:underline [&_hr]:my-5 [&_hr]:border-gray-200 [&_figure]:my-4 [&_img]:max-w-full [&_img]:h-auto [&_img]:max-h-[420px] [&_img]:rounded-xl [&_img]:mx-auto [&_img]:block [&_img]:border [&_img]:border-gray-200"
                 />
               </div>
             ) : (
-              <Textarea
-                value={formContent}
-                onChange={(e) => setFormContent(e.target.value)}
-                rows={18}
-                placeholder="<h2>Heading</h2><p>Write or paste HTML here...</p>"
-                className="font-mono text-xs leading-relaxed"
-              />
+              <div className="space-y-2">
+                <div className="flex items-center justify-end gap-2">
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="small"
+                    isLoading={isUploadingInlineImage}
+                    onClick={() => inlineFileInputRef.current?.click()}
+                    className="flex items-center gap-1.5"
+                  >
+                    <Photo className="w-3.5 h-3.5" />
+                    Upload & Insert &lt;img&gt;
+                  </Button>
+                </div>
+                <Textarea
+                  value={formContent}
+                  onChange={(e) => setFormContent(e.target.value)}
+                  rows={18}
+                  placeholder="<h2>Heading</h2><p>Write or paste HTML here...</p>"
+                  className="font-mono text-xs leading-relaxed"
+                />
+              </div>
             )}
           </Container>
 
@@ -811,7 +973,7 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
                   <img
                     src={formFeaturedImage}
                     alt={formTitle || "Featured image preview"}
-                    className="w-full h-full object-cover"
+                    className="w-full h-full object-contain"
                   />
                 </div>
                 <div className="flex items-center gap-2">

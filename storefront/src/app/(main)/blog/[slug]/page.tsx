@@ -65,7 +65,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       .replace(/<style[\s\S]*?>[\s\S]*?<\/style>/gi, "")
       .replace(/<(iframe|object|embed)[\s\S]*?>[\s\S]*?<\/\1>/gi, "")
       .replace(/\son\w+=(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, "")
-      .replace(/href\s*=\s*(["'])\s*javascript:[^"']*\1/gi, 'href="#"')
+      .replace(/(href|src)\s*=\s*(["'])\s*javascript:[^"']*\2/gi, '$1="#"')
   }
 
   const renderInlineMarkdown = (text: string): React.ReactNode => {
@@ -81,11 +81,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
   // Supports both Rich Text Editor HTML and legacy Markdown articles
   const renderContent = (content: string) => {
-    const isHtml = /<(h[1-6]|p|ul|ol|li|blockquote|div|strong|em|br|hr|a)\b[^>]*>/i.test(content)
+    const isHtml = /<(h[1-6]|p|ul|ol|li|blockquote|div|strong|em|br|hr|a|img|figure|figcaption)\b[^>]*>/i.test(content)
     if (isHtml) {
       return (
         <div
-          className="blog-rich-content text-gray-700 leading-relaxed [&_h2]:text-2xl [&_h2]:sm:text-3xl [&_h2]:font-extrabold [&_h2]:text-gray-900 [&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:tracking-tight [&_h3]:text-xl [&_h3]:sm:text-2xl [&_h3]:font-bold [&_h3]:text-gray-900 [&_h3]:mt-8 [&_h3]:mb-3 [&_p]:text-base [&_p]:sm:text-lg [&_p]:leading-relaxed [&_p]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_ol]:my-4 [&_li]:pl-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#00b5a4] [&_blockquote]:bg-[#00b5a4]/5 [&_blockquote]:p-4 [&_blockquote]:my-6 [&_blockquote]:rounded-r-lg [&_blockquote]:text-gray-800 [&_blockquote]:italic [&_blockquote]:font-medium [&_a]:text-[#00b5a4] [&_a]:underline [&_a]:font-medium [&_strong]:font-bold [&_strong]:text-gray-900 [&_hr]:my-8 [&_hr]:border-gray-200"
+          className="blog-rich-content text-gray-700 leading-relaxed [&_h2]:text-2xl [&_h2]:sm:text-3xl [&_h2]:font-extrabold [&_h2]:text-gray-900 [&_h2]:mt-10 [&_h2]:mb-4 [&_h2]:tracking-tight [&_h3]:text-xl [&_h3]:sm:text-2xl [&_h3]:font-bold [&_h3]:text-gray-900 [&_h3]:mt-8 [&_h3]:mb-3 [&_p]:text-base [&_p]:sm:text-lg [&_p]:leading-relaxed [&_p]:my-4 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:space-y-2 [&_ul]:my-4 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:space-y-2 [&_ol]:my-4 [&_li]:pl-1 [&_blockquote]:border-l-4 [&_blockquote]:border-[#00b5a4] [&_blockquote]:bg-[#00b5a4]/5 [&_blockquote]:p-4 [&_blockquote]:my-6 [&_blockquote]:rounded-r-lg [&_blockquote]:text-gray-800 [&_blockquote]:italic [&_blockquote]:font-medium [&_a]:text-[#00b5a4] [&_a]:underline [&_a]:font-medium [&_strong]:font-bold [&_strong]:text-gray-900 [&_hr]:my-8 [&_hr]:border-gray-200 [&_figure]:my-8 [&_img]:max-w-full [&_img]:w-auto [&_img]:max-h-[580px] [&_img]:h-auto [&_img]:rounded-2xl [&_img]:mx-auto [&_img]:my-6 [&_img]:block [&_img]:shadow-sm [&_figcaption]:text-center [&_figcaption]:text-xs [&_figcaption]:text-gray-500 [&_figcaption]:mt-2"
           dangerouslySetInnerHTML={{ __html: sanitizeHtml(content) }}
         />
       )
@@ -222,11 +222,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
 
         {/* Featured Image */}
         {post.featured_image && (
-          <div className="relative aspect-[16/9] w-full rounded-2xl overflow-hidden mb-12 bg-gray-100 shadow-md">
+          <div className="w-full rounded-2xl overflow-hidden mb-12 bg-gray-50 border border-gray-100 shadow-md">
             <img
               src={post.featured_image}
               alt={post.title}
-              className="w-full h-full object-cover"
+              className="w-full h-auto max-h-[600px] object-contain mx-auto block"
             />
           </div>
         )}
@@ -263,11 +263,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                   href={`/blog/${rel.slug}`}
                   className="group flex flex-col bg-gray-50 hover:bg-white rounded-xl overflow-hidden border border-gray-100 hover:shadow-md transition-all p-4"
                 >
-                  <div className="aspect-[16/10] w-full rounded-lg overflow-hidden bg-gray-200 mb-3">
+                  <div className="aspect-[16/10] w-full rounded-lg overflow-hidden bg-gray-50 border border-gray-100 mb-3">
                     <img
                       src={rel.featured_image || "/images/landing-page-images/cat-shoecare-new.webp"}
                       alt={rel.title}
-                      className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                      className="w-full h-full object-contain group-hover:scale-105 transition-transform"
                     />
                   </div>
                   <span className="text-[10px] font-bold uppercase tracking-wider text-[#00b5a4] mb-1">

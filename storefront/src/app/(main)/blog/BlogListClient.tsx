@@ -67,11 +67,11 @@ export default function BlogListClient({ initialPosts, categories }: BlogListCli
               className="group flex flex-col bg-white rounded-2xl overflow-hidden border border-gray-100 shadow-xs hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
             >
               {/* Card Image */}
-              <LocalizedClientLink href={`/blog/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-100">
+              <LocalizedClientLink href={`/blog/${post.slug}`} className="block relative aspect-[16/10] overflow-hidden bg-gray-50 border-b border-gray-100">
                 <img
                   src={post.featured_image || "/images/landing-page-images/cat-shoecare-new.webp"}
                   alt={post.title}
-                  className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  className="w-full h-full object-contain group-hover:scale-105 transition-transform duration-500"
                   loading="lazy"
                 />
                 {post.category && (
