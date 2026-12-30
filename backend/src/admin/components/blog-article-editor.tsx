@@ -124,6 +124,7 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
   const [showInlineImagePanel, setShowInlineImagePanel] = useState(false)
   const [inlineImageUrl, setInlineImageUrl] = useState("")
   const [inlineImageAlt, setInlineImageAlt] = useState("")
+  const [hasSelectedImage, setHasSelectedImage] = useState(false)
   const [slugTouched, setSlugTouched] = useState(isEditMode)
   const [editorMode, setEditorMode] = useState<"visual" | "html">("visual")
 
@@ -146,6 +147,7 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
 
   const editorRef = useRef<HTMLDivElement>(null)
   const savedSelectionRef = useRef<Range | null>(null)
+  const selectedImgRef = useRef<HTMLImageElement | null>(null)
   const fileInputRef = useRef<HTMLInputElement>(null)
   const inlineFileInputRef = useRef<HTMLInputElement>(null)
 
@@ -201,9 +203,95 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
     }
   }, [editorMode, isLoading])
 
+  const cleanEditorHtml = (rawHtml: string): string => {
+    return (rawHtml || "")
+      .replace(/\s*data-selected-img="true"/g, "")
+      .replace(/<figure>\s*<\/figure>/gi, "")
+  }
+
   const syncFromEditorDom = () => {
     if (editorRef.current) {
-      setFormContent(editorRef.current.innerHTML)
+      setFormContent(cleanEditorHtml(editorRef.current.innerHTML))
+    }
+  }
+
+  const clearSelectedImage = () => {
+    if (selectedImgRef.current) {
+      selectedImgRef.current.removeAttribute("data-selected-img")
+      selectedImgRef.current = null
+    }
+    setHasSelectedImage(false)
+  }
+
+  const selectEditorImage = (img: HTMLImageElement) => {
+    clearSelectedImage()
+    img.setAttribute("data-selected-img", "true")
+    selectedImgRef.current = img
+    setHasSelectedImage(true)
+
+    if (editorRef.current) {
+      editorRef.current.focus()
+      const targetNode = img.closest("figure") || img
+      const sel = window.getSelection()
+      const range = document.createRange()
+      range.selectNode(targetNode)
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+      savedSelectionRef.current = range.cloneRange()
+    }
+  }
+
+  const removeSelectedImage = (): boolean => {
+    const img = selectedImgRef.current
+    if (!img || !editorRef.current?.contains(img)) {
+      clearSelectedImage()
+      return false
+    }
+    const target = img.closest("figure") || img
+    const nextNode = target.nextSibling
+    const parent = target.parentNode
+    target.remove()
+    selectedImgRef.current = null
+    setHasSelectedImage(false)
+
+    editorRef.current.focus()
+    if (parent) {
+      const sel = window.getSelection()
+      const range = document.createRange()
+      if (nextNode && parent.contains(nextNode)) {
+        range.setStart(nextNode, 0)
+        range.collapse(true)
+      } else {
+        range.selectNodeContents(editorRef.current)
+        range.collapse(false)
+      }
+      sel?.removeAllRanges()
+      sel?.addRange(range)
+      savedSelectionRef.current = range.cloneRange()
+    }
+    syncFromEditorDom()
+    return true
+  }
+
+  const handleEditorClick = (e: React.MouseEvent<HTMLDivElement>) => {
+    const target = e.target as HTMLElement
+    if (target && target.tagName === "IMG") {
+      e.preventDefault()
+      selectEditorImage(target as HTMLImageElement)
+      return
+    }
+    clearSelectedImage()
+    saveEditorSelection()
+  }
+
+  const handleEditorKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if ((e.key === "Backspace" || e.key === "Delete") && selectedImgRef.current) {
+      e.preventDefault()
+      removeSelectedImage()
+      return
+    }
+    if (selectedImgRef.current && !e.metaKey && !e.ctrlKey && !e.altKey && e.key !== "Shift") {
+      clearSelectedImage()
     }
   }
 
@@ -381,14 +469,15 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault()
 
-    const latestContent =
+    const latestContent = cleanEditorHtml(
       editorMode === "visual" && editorRef.current ? editorRef.current.innerHTML : formContent
+    )
 
     if (!formTitle.trim()) {
       toast.error("Article Title is required")
       return
     }
-    if (!stripHtmlToText(latestContent)) {
+    if (!stripHtmlToText(latestContent) && !/<img\b/i.test(latestContent)) {
       toast.error("Article Content cannot be empty")
       return
     }
@@ -663,6 +752,14 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
                       setShowInlineImagePanel((prev) => !prev)
                     }}
                   />
+                  {hasSelectedImage && (
+                    <ToolbarButton
+                      label="Remove Image"
+                      title="Delete selected image (or press Backspace/Delete)"
+                      className="bg-red-50 border-red-200 text-red-700 hover:bg-red-100 hover:border-red-300 font-semibold"
+                      onAction={() => removeSelectedImage()}
+                    />
+                  )}
                   <ToolbarButton label="Clear" title="Clear Formatting" onAction={() => execFormat("removeFormat")} />
                   <span className="w-px h-5 bg-gray-300 mx-1" />
                   <ToolbarButton label="Undo" title="Undo" onAction={() => execFormat("undo")} />
@@ -733,6 +830,8 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
                   ref={editorRef}
                   contentEditable
                   suppressContentEditableWarning
+                  onClick={handleEditorClick}
+                  onKeyDown={handleEditorKeyDown}
                   onInput={() => {
                     syncFromEditorDom()
                     saveEditorSelection()
@@ -745,7 +844,7 @@ export const BlogArticleEditor = ({ postId }: BlogArticleEditorProps) => {
                   }}
                   onPaste={handleEditorPaste}
                   data-placeholder="Start writing your article here..."
-                  className="min-h-[420px] max-h-[680px] overflow-y-auto p-5 text-sm text-gray-800 leading-relaxed outline-none focus:bg-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2.5 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-teal-500 [&_blockquote]:bg-teal-50/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:rounded-r [&_blockquote]:italic [&_a]:text-teal-700 [&_a]:underline [&_hr]:my-5 [&_hr]:border-gray-200 [&_figure]:my-4 [&_img]:max-w-full [&_img]:h-auto [&_img]:max-h-[420px] [&_img]:rounded-xl [&_img]:mx-auto [&_img]:block [&_img]:border [&_img]:border-gray-200"
+                  className="min-h-[420px] max-h-[680px] overflow-y-auto p-5 text-sm text-gray-800 leading-relaxed outline-none focus:bg-white [&_h2]:text-2xl [&_h2]:font-bold [&_h2]:text-gray-900 [&_h2]:mt-5 [&_h2]:mb-2 [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:text-gray-900 [&_h3]:mt-4 [&_h3]:mb-1.5 [&_p]:my-2.5 [&_ul]:list-disc [&_ul]:pl-6 [&_ul]:my-2.5 [&_ol]:list-decimal [&_ol]:pl-6 [&_ol]:my-2.5 [&_li]:my-1 [&_blockquote]:border-l-4 [&_blockquote]:border-teal-500 [&_blockquote]:bg-teal-50/60 [&_blockquote]:px-4 [&_blockquote]:py-2.5 [&_blockquote]:my-3 [&_blockquote]:rounded-r [&_blockquote]:italic [&_a]:text-teal-700 [&_a]:underline [&_hr]:my-5 [&_hr]:border-gray-200 [&_figure]:my-4 [&_img]:max-w-full [&_img]:h-auto [&_img]:max-h-[420px] [&_img]:rounded-xl [&_img]:mx-auto [&_img]:block [&_img]:border [&_img]:border-gray-200 [&_img]:cursor-pointer [&_img[data-selected-img='true']]:ring-4 [&_img[data-selected-img='true']]:ring-blue-500 [&_img[data-selected-img='true']]:ring-offset-2"
                 />
               </div>
             ) : (
