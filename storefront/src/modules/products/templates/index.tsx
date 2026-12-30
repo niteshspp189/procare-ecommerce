@@ -110,6 +110,63 @@ const AVAILABLE_BADGES: { label: string; imgFile: string; id?: string }[] = [
     { label: "Travel Freindly", imgFile: "travel-freindly.png", id: "travel-freindly" },
 ]
 
+const AVAILABLE_ICON_FILES = new Set<string>([
+    ...AVAILABLE_BADGES.map((b) => b.imgFile),
+    "effective-clean.png",
+    "european-expertise.png",
+])
+
+const HOW_TO_USE_ASSETS: Record<string, { maxStep: number; hasRecommended: boolean }> = {
+    "active-cricket": { maxStep: 3, hasRecommended: false },
+    "active-cycling": { maxStep: 3, hasRecommended: false },
+    "active-running": { maxStep: 3, hasRecommended: false },
+    "application-brush": { maxStep: 4, hasRecommended: false },
+    "black-shoe-cream": { maxStep: 3, hasRecommended: false },
+    "brown-self-shine": { maxStep: 5, hasRecommended: false },
+    "brush-and-pumice-combo": { maxStep: 8, hasRecommended: true },
+    "comfort-air-walk-gel": { maxStep: 4, hasRecommended: false },
+    "comfort-gel-foot-bed": { maxStep: 4, hasRecommended: false },
+    "double-sided-foot-file-purple": { maxStep: 8, hasRecommended: true },
+    "dual-action-foot-file-turqouise": { maxStep: 7, hasRecommended: true },
+    "ease-aloe-vera": { maxStep: 7, hasRecommended: true },
+    "ease-pacific-blue": { maxStep: 3, hasRecommended: false },
+    "ease-soft": { maxStep: 4, hasRecommended: false },
+    "easy-care-combo-pack-neutral": { maxStep: 8, hasRecommended: true },
+    "foam-cleaner": { maxStep: 6, hasRecommended: false },
+    "gel-comfort-heel-lovers": { maxStep: 7, hasRecommended: true },
+    "gel-comfort-heel-pad": { maxStep: 5, hasRecommended: true },
+    "gloss-brush": { maxStep: 4, hasRecommended: false },
+    "heel-liner": { maxStep: 5, hasRecommended: false },
+    "horse-hair-brush": { maxStep: 4, hasRecommended: false },
+    "hydroshield": { maxStep: 5, hasRecommended: false },
+    "instant-shine": { maxStep: 4, hasRecommended: false },
+    "leather-moisturizer": { maxStep: 3, hasRecommended: false },
+    "loving-my-bag-kit": { maxStep: 8, hasRecommended: true },
+    "magic-pedi": { maxStep: 10, hasRecommended: true },
+    "memory-foam": { maxStep: 3, hasRecommended: false },
+    "nail-buffer": { maxStep: 7, hasRecommended: true },
+    "nail-clipper": { maxStep: 7, hasRecommended: true },
+    "nail-file": { maxStep: 7, hasRecommended: false },
+    "navy-white": { maxStep: 8, hasRecommended: true },
+    "pedi-roller-pack": { maxStep: 5, hasRecommended: true },
+    "perfect-clean-gel": { maxStep: 3, hasRecommended: false },
+    "power-cleaning-shampoo": { maxStep: 5, hasRecommended: false },
+    "premium-shoe-care-kit": { maxStep: 6, hasRecommended: true },
+    "premium-sneaker-care-kit": { maxStep: 8, hasRecommended: true },
+    "shoe-cream-with-applicator": { maxStep: 5, hasRecommended: false },
+    "shoe-deo": { maxStep: 4, hasRecommended: false },
+    "shoe-horn-metal-52-cm": { maxStep: 5, hasRecommended: false },
+    "smooth-feet-pumice": { maxStep: 7, hasRecommended: true },
+    "sneaker-cleaning-kit": { maxStep: 5, hasRecommended: false },
+    "sneaker-wipes": { maxStep: 5, hasRecommended: false },
+    "sneaker-wipes-pack-of-30-kit": { maxStep: 8, hasRecommended: true },
+    "sports-and-sneaker-cleaning": { maxStep: 6, hasRecommended: false },
+    "suede-brush": { maxStep: 4, hasRecommended: false },
+    "suede-n-nubuck-2in1": { maxStep: 7, hasRecommended: true },
+    "suede-n-nubuck-kit": { maxStep: 8, hasRecommended: true },
+    "suede-n-nubuck-renovator": { maxStep: 5, hasRecommended: false },
+}
+
 function normalizeBadgeString(str: string): string {
     return (str || "")
         .toLowerCase()
@@ -1016,9 +1073,11 @@ const formatSpecValue = (value: any): string => {
                               mappedIconUrl = "/images/icons/water-protection.png";
                             } else if (normLabel.includes("carnauba") || normLabel.includes("bristle") || normLabel.includes("steel") || normId === "contain-high-quality") {
                               mappedIconUrl = "/images/icons/contain-high-quality.png";
-                            } else if (rawId && rawId.length > 2 && !["eco", "shipping", "star", "check"].includes(rawId)) {
-                              // 4. Direct image slug fallback
-                              mappedIconUrl = `/images/icons/${rawId.endsWith(".png") ? rawId : rawId + ".png"}`;
+                            } else if (rawId && rawId.length > 2 && !ICON_SVGS[rawId] && rawId !== "check") {
+                              const candidateFile = rawId.endsWith(".png") ? rawId : `${rawId}.png`;
+                              if (AVAILABLE_ICON_FILES.has(candidateFile)) {
+                                mappedIconUrl = `/images/icons/${candidateFile}`;
+                              }
                             }
                           }
                         }
@@ -1351,7 +1410,21 @@ const formatSpecValue = (value: any): string => {
 
                         if (!stepImgUrl) {
                           if (folder) {
-                            stepImgUrl = `/images/how-to-use/${folder}/step-${index + 1}.png`
+                            const assetInfo = HOW_TO_USE_ASSETS[folder]
+                            const stepNum = index + 1
+                            const isRecommended = (step.title || "").toLowerCase().includes("recommend")
+                            if (assetInfo) {
+                              if ((isRecommended || stepNum > assetInfo.maxStep) && assetInfo.hasRecommended) {
+                                stepImgUrl = `/images/how-to-use/${folder}/recommended.png`
+                              } else if (assetInfo.maxStep > 0) {
+                                const clampedStep = stepNum <= assetInfo.maxStep ? stepNum : ((index % assetInfo.maxStep) + 1)
+                                stepImgUrl = `/images/how-to-use/${folder}/step-${clampedStep}.png`
+                              } else {
+                                stepImgUrl = `${imgBase}how${(index % 4) + 1}.png`
+                              }
+                            } else {
+                              stepImgUrl = `/images/how-to-use/${folder}/step-${stepNum}.png`
+                            }
                           } else {
                             stepImgUrl = `${imgBase}how${(index % 4) + 1}.png`
                           }

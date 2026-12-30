@@ -13,6 +13,8 @@ const S3_PATHNAME = process.env.MEDUSA_CLOUD_S3_PATHNAME
  */
 const nextConfig = {
   reactStrictMode: true,
+  // Render metadata (<title>, description, canonical, robots, author) strictly inside <head> for all crawlers & browsers
+  htmlLimitedBots: /.*/,
   logging: {
     fetches: {
       fullUrl: true,

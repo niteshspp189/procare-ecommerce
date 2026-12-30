@@ -13,6 +13,11 @@ const inter = Inter({
 
 export const metadata: Metadata = {
   metadataBase: new URL(getBaseURL()),
+  authors: [{ name: "Pro Premium Care" }],
+  robots: {
+    index: true,
+    follow: true,
+  },
   verification: {
     google: "1VTBIFynT_31XCptW93gXoeqnVKHT_211xn4U6w-B1s",
   },
