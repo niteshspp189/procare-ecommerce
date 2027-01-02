@@ -517,17 +517,14 @@ export async function placeOrder(cartId?: string) {
     .catch(medusaError)
 
   if (cartRes?.type === "order") {
-    const countryCode =
-      cartRes.order.shipping_address?.country_code?.toLowerCase()
-
     const orderCacheTag = await getCacheTag("orders")
     revalidateTag(orderCacheTag)
 
-    removeCartId()
-    redirect(`/order/${cartRes?.order.id}/confirmed`)
+    await removeCartId()
+    return { type: "order" as const, orderId: cartRes.order.id }
   }
 
-  return cartRes.cart
+  return { type: "cart" as const, cart: cartRes.cart }
 }
 
 /**

@@ -61,6 +61,24 @@ const PaymentButton: React.FC<PaymentButtonProps> = ({
   }
 }
 
+const submitPlaceOrder = async (
+  setErrorMessage: React.Dispatch<React.SetStateAction<string | null>>,
+  setSubmitting: React.Dispatch<React.SetStateAction<boolean>>
+) => {
+  try {
+    const res = await placeOrder()
+    if (res && "orderId" in res && res.orderId) {
+      // Full navigation avoids cross-layout Server Action 303/RSC errors on iOS/mobile network switches.
+      window.location.assign(`/order/${res.orderId}/confirmed`)
+      return
+    }
+    setSubmitting(false)
+  } catch (err: any) {
+    setErrorMessage(err?.message || "Failed to complete order. Please check your email or orders.")
+    setSubmitting(false)
+  }
+}
+
 const RazorpayPaymentButton = ({
   cart,
   notReady,
@@ -78,13 +96,7 @@ const RazorpayPaymentButton = ({
   )
 
   const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    await submitPlaceOrder(setErrorMessage, setSubmitting)
   }
 
   const handlePayment = async () => {
@@ -127,21 +139,26 @@ const RazorpayPaymentButton = ({
       description: isPartial ? `Advance Deposit (Order ${cart.id})` : `Order ${cart.id}`,
       order_id: session.data.id,
       handler: async function (response: any) {
-        await updatePaymentSession(cart.id, {
-          provider_id: session.provider_id,
-          data: {
-            razorpay_payment_id: response.razorpay_payment_id,
-            razorpay_order_id: response.razorpay_order_id,
-            razorpay_signature: response.razorpay_signature,
-            is_partial: isPartial,
-            advance_paid: advanceAmount,
-            cod_balance: balanceCodAmount,
-            partial_percentage: session?.data?.partial_percentage || 15,
-            payment_mode: isPartial ? "partial_cod" : "prepaid",
-            status: "captured",
-          },
-        })
-        onPaymentCompleted()
+        try {
+          await updatePaymentSession(cart.id, {
+            provider_id: session.provider_id,
+            data: {
+              razorpay_payment_id: response.razorpay_payment_id,
+              razorpay_order_id: response.razorpay_order_id,
+              razorpay_signature: response.razorpay_signature,
+              is_partial: isPartial,
+              advance_paid: advanceAmount,
+              cod_balance: balanceCodAmount,
+              partial_percentage: session?.data?.partial_percentage || 15,
+              payment_mode: isPartial ? "partial_cod" : "prepaid",
+              status: "captured",
+            },
+          })
+          await onPaymentCompleted()
+        } catch (err: any) {
+          setErrorMessage(err?.message || "Payment received, verifying order. Please refresh or check your email.")
+          setSubmitting(false)
+        }
       },
       prefill: {
         name: `${cart.billing_address?.first_name} ${cart.billing_address?.last_name}`,
@@ -217,13 +234,7 @@ const StripePaymentButton = ({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    await submitPlaceOrder(setErrorMessage, setSubmitting)
   }
 
   const stripe = useStripe()
@@ -317,13 +328,7 @@ const ManualTestPaymentButton = ({ notReady }: { notReady: boolean }) => {
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   const onPaymentCompleted = async () => {
-    await placeOrder()
-      .catch((err) => {
-        setErrorMessage(err.message)
-      })
-      .finally(() => {
-        setSubmitting(false)
-      })
+    await submitPlaceOrder(setErrorMessage, setSubmitting)
   }
 
   const handlePayment = () => {
